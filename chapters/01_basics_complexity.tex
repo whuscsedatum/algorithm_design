@@ -1,0 +1,191 @@
+\section{算法基础与复杂度分析}
+\label{sec:basic}
+
+\subsection{算法是什么}
+
+算法是解决问题的一系列明确步骤，课件定义为“计算机解决问题的方法、步骤”。它有四个特征：
+\begin{itemize}
+\item \term{有输入和输出}；
+\item \term{可行性}：每一步都能做到；
+\item \term{确定性}：每一步都没有歧义；
+\item \term{有穷性}：在有限步内结束。
+\end{itemize}
+
+同一个问题可以有多种算法，效率可能天差地别。这门课的主线就三件事：\textbf{设计}算法，\textbf{分析}它的复杂度，\textbf{证明}它是对的或者是最优的。
+
+\subsection{两个热身算法}
+
+\paragraph{二分搜索} 前提是数组已经有序。每次看中间元素 $A[mid]$，$mid=\lfloor (low+high)/2\rfloor$：
+\begin{itemize}
+\item 相等，就找到了；
+\item 目标比 $A[mid]$ 小，就去左半边，令 $high\gets mid-1$；
+\item 否则去右半边，令 $low\gets mid+1$。
+\end{itemize}
+
+\begin{defn}[{比较次数（选择题常考）}]
+\begin{itemize}
+\item 最好情况：第一次就命中，比较 $1$ 次。
+\item 最坏情况：第 $i$ 轮剩 $\lfloor n/2^{i-1}\rfloor$ 个元素，剩到 1 个为止，共比较 $\lfloor \log n\rfloor+1$ 次。
+\item 复杂度为 $\Theta(\log n)$。19-20 卷的选项把它和 $O(\log^2 n)$ 放在一起混淆，要看清。
+\end{itemize}
+\end{defn}
+
+\paragraph{选择排序} 第 $i$ 趟从 $A[i..n]$ 中选出最小值，与 $A[i]$ 交换。
+\begin{itemize}
+\item 无论输入什么，比较次数都是 $\sum_{i=1}^{n-1}(n-i)=\dfrac{n(n-1)}{2}$，所以最好、最坏都是 $\Theta(n^2)$。
+\item 交换最多 $n-1$ 次，空间 $\Theta(1)$。
+\item 不稳定（稳定性见第 \ref{sec:sort} 章）。
+\end{itemize}
+
+\subsection{渐近记号：五个符号的直觉与定义}
+
+\begin{tip}
+渐近记号只关心 $n$ 很大时函数“长得多快”，所以常数系数和低阶项都可以扔掉：
+\begin{itemize}
+\item $3n^2+100n$ 和 $n^2$ 是一个级别的；
+\item $n^2$ 和 $n^3$ 不是。
+\end{itemize}
+\end{tip}
+
+\begin{defn}[{定义（课件 定义 1.1 $\sim$ 1.4）}]
+\begin{itemize}
+\item $f(n)=O(g(n))$：存在常数 $c>0$ 和 $n_0$，使 $n\ge n_0$ 时 $f(n)\le c\,g(n)$。这是\textbf{上界}，读作“$f$ 不比 $g$ 长得快”。
+\item $f(n)=\Omega(g(n))$：存在 $c>0$ 和 $n_0$，使 $n\ge n_0$ 时 $f(n)\ge c\,g(n)$。这是\textbf{下界}，读作“$f$ 不比 $g$ 长得慢”。
+\item $f(n)=\Theta(g(n))$：存在 $c_1,c_2>0$，使 $c_1 g(n)\le f(n)\le c_2 g(n)$。这是\textbf{同阶}，也叫\term{紧界}。
+\item $f(n)=o(g(n))$：对\textbf{任意} $c>0$ 都存在 $n_0$，使 $n\ge n_0$ 时 $f(n)<c\,g(n)$。读作“$f$ 相对 $g$ 微不足道”。
+\item $\omega$：与 $o$ 对称，表示严格更快，课件只提了一下。
+\end{itemize}
+\end{defn}
+
+\begin{defn}[{极限判别法（最实用，证明题首选）}]
+设 $\displaystyle L=\lim_{n\to\infty}\frac{f(n)}{g(n)}$ 存在。
+\begin{itemize}
+\item $L\neq\infty$ $\Rightarrow$ $f=O(g)$；
+\item $L\neq 0$ $\Rightarrow$ $f=\Omega(g)$；
+\item $0<L<\infty$ $\Rightarrow$ $f=\Theta(g)$；
+\item $L=0$ $\Rightarrow$ $f=o(g)$。此时 $f=O(g)$ 成立，但 $f\neq\Theta(g)$。
+\end{itemize}
+\end{defn}
+
+\paragraph{性质与运算规则}
+\begin{itemize}
+\item 运算规则：
+  \begin{itemize}
+  \item $O(f)+O(g)=O(\max(f,g))$。并列的循环相加，取最大的那个。
+  \item $O(f)\cdot O(g)=O(fg)$。嵌套的循环相乘。
+  \item $O(cf)=O(f)$。
+  \end{itemize}
+\item 传递性：$O,\Omega,\Theta,o$ 都满足。
+\item 自反性：$O,\Omega,\Theta$ 满足，$o$ 不满足。
+\item 对称性：$f=\Theta(g)\iff g=\Theta(f)$。
+\item 转置对称：$f=O(g)\iff g=\Omega(f)$。
+\item 与 $\Theta$ 的关系：$f=\Theta(g)\iff f=O(g)$ 且 $f=\Omega(g)$。
+\item 与 $o$ 的关系：$f=o(g)\iff f=O(g)$ 且 $g\neq O(f)$。
+\end{itemize}
+
+\begin{trap}[{真题选项辨析}]
+\begin{itemize}
+\item “$f=\Theta(g)\Rightarrow f=O(g)$”：\textbf{对}。$\Theta$ 同时是上界和下界。\src{22-23}
+\item “$f=O(g)\Rightarrow f=\Omega(g)$”：\textbf{错}。反例 $n=O(n^2)$，但 $n\neq\Omega(n^2)$。\src{20-21, 22-23}
+\item “$\max\{f,g\}=O(f+g)$”：\textbf{对}。实际上 $\max\{f,g\}=\Theta(f+g)$，因为 $\tfrac12(f+g)\le\max\le f+g$。\src{21-22}
+\item “$f+g=o(\max\{f,g\})$”：\textbf{错}。两者其实同阶。
+\item “若 $\lim f/g=c$（常数），则 $f=o(g)$”：\textbf{错}。$c>0$ 时应为 $\Theta$，只有 $c=0$ 才是 $o$。
+\item “$n^2=\Theta(n\log^2 n)$”：\textbf{错}。$n^2/(n\log^2n)=n/\log^2 n\to\infty$。
+\end{itemize}
+\end{trap}
+
+\subsection{常见函数的增长次序}
+
+\[
+1 \prec \log\log n \prec \log n \prec \log^k n \prec n^{\varepsilon}\ (0<\varepsilon<1) \prec n \prec n\log n \prec n^2 \prec n^3 \prec 2^n \prec n! \prec n^n
+\]
+
+\begin{itemize}
+\item \textbf{任何多项式都打不过指数，任何对数的幂都打不过多项式}：$\log^k n=o(n^{\varepsilon})$，$n^k=o(a^n)\ (a>1)$。
+\item 对数的底数不影响阶：$\log_a n=\Theta(\log_b n)$。所以复杂度里只写 $\log n$。
+\item 但指数的底数影响阶：$2^n=o(3^n)$。
+\end{itemize}
+
+\subsection{证明题的三种写法}
+
+\begin{exam}[{例 1（21-22 简答 1）证明 $n^a\log n^a=O(n)$，其中 $0<a<1$}]
+用极限法。$n^a\log n^a=a\,n^a\log n$，所以
+\[
+\lim_{n\to\infty}\frac{a\,n^a\log n}{n}=\lim_{n\to\infty}\frac{a\log n}{n^{1-a}}=0,
+\]
+最后一步是因为对数比任何正次幂都长得慢（可用洛必达法则验证）。极限为 $0\ne\infty$，所以 $n^a\log n^a=O(n)$，事实上还是 $o(n)$。
+\end{exam}
+
+\begin{exam}[{例 2（24-25 简答 1；课件例 6）证明 $\sum_{i=1}^n\log i=\Theta(n\log n)$}]
+分别证明上界和下界：
+\begin{itemize}
+\item \textbf{上界}：每一项都不超过 $\log n$，所以 $\sum\log i\le n\log n$，即 $O(n\log n)$。
+\item \textbf{下界}：只保留后一半的项，每项至少是 $\log\frac n2$：
+\[
+\sum_{i=1}^n\log i\ \ge\ \sum_{i=\lceil n/2\rceil}^{n}\log i\ \ge\ \frac n2\log\frac n2=\frac n2\log n-\frac n2=\Omega(n\log n).
+\]
+\end{itemize}
+两者合起来得到 $\Theta(n\log n)$。这个结论也说明 $\log n!=\Theta(n\log n)$，它是比较排序下界的来源。
+\end{exam}
+
+\begin{exam}[{例 3（课件例 7）调和级数 $H_n=\sum_{i=1}^n\frac1i=\Theta(\log n)$}]
+用积分夹逼：
+\[
+\ln(n+1)=\int_1^{n+1}\frac{dx}{x}\le H_n\le 1+\int_1^n\frac{dx}{x}=1+\ln n .
+\]
+快速排序平均复杂度的推导会用到这个结论。
+\end{exam}
+
+\begin{exam}[{例 4（课件例 1.3）用定义证明 $an^2+n\log n+b=O(n^2)$}]
+取 $n_0=1$，$c=a+1+b$。当 $n\ge1$ 时 $n\log n\le n^2$，$b\le bn^2$，所以 $an^2+n\log n+b\le(a+1+b)n^2$。
+
+\textbf{定义法的套路}：找出一组具体的 $c$ 和 $n_0$，再验证不等式。
+\end{exam}
+
+\subsection{怎么数出一段代码的复杂度}
+
+\begin{defn}[{方法}]
+\begin{itemize}
+\item \textbf{基本操作计数}：找出执行次数最多的那条语句，数它执行了多少次。
+\item \textbf{并列}的循环相加，结果由最大的一项决定。
+\item \textbf{嵌套}的循环相乘，从最内层开始数。注意内层循环的次数可能依赖外层变量。
+\item 循环变量\textbf{乘以或除以}常数（如 \texttt{i*=2}、\texttt{i/=2}），循环次数是 $\log n$ 级别。
+\item \textbf{递归函数}先写出递归式，再用第 \ref{sec:rec} 章的方法求解。
+\end{itemize}
+\end{defn}
+
+\begin{exam}[{例 5（课件）嵌套循环}]
+\texttt{for i=1..log n: for j=i..i+5: for k=1..i*i: 基本操作}
+
+中间层固定循环 6 次，最内层循环 $i^2$ 次，所以总次数为
+\[
+6\sum_{i=1}^{\log n}i^2=6\cdot\frac{\log n(\log n+1)(2\log n+1)}{6}=\Theta(\log^3 n).
+\]
+\end{exam}
+
+\begin{exam}[{例 6（22-23 选择 3）递归代码}]
+\texttt{MyTest(n)\{ if(n<=1) return 1; m=n/4; return 2*MyTest(m); \}}
+
+这里只有\textbf{一次}递归调用，乘 2 只是对返回值做常数运算，不会多调用一次。所以
+\[
+T(n)=T(n/4)+O(1)\ \Rightarrow\ \Theta(\log n).
+\]
+\textbf{陷阱}：如果写成 \texttt{MyTest(m)+MyTest(m)}，就变成 $2T(n/4)+1$，结果是 $\Theta(\sqrt n)$。
+\end{exam}
+
+\subsection{空间复杂度与几点说明}
+\begin{itemize}
+\item 空间复杂度不会超过时间复杂度：$S(n)=O(T(n))$，因为写一个内存单元至少要花一步。
+\item 典型例子：选择排序 $\Theta(1)$，合并排序 $\Theta(n)$。
+\item “低阶算法更快”只在 $n$ 足够大时成立。$n<10$ 时 $n^3<10n^2$，规模小时简单的算法往往更实用。
+\item 两个算法同阶时，要比较常数因子：$\frac{n\log n}{100}$ 优于 $100n\log n$。
+\item 三种度量：最坏 $T_{\max}$、最好 $T_{\min}$、平均 $T_{avg}=\sum p(I)T(I)$。考试没有特别说明时，一般问最坏情况。
+\end{itemize}
+
+\begin{tip}[{本章答题模板}]
+\begin{itemize}
+\item 证 $O$ 或 $\Omega$：优先用极限法。极限不好求时，用定义法写出具体的 $c$ 和 $n_0$。
+\item 证 $\Theta$：分两步，先证上界 $O$，再证下界 $\Omega$。
+\item 求和式：上界把每一项放大到最大项，下界只保留一半的项再缩小。
+\end{itemize}
+\end{tip}

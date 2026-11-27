@@ -1,0 +1,319 @@
+\section{贪心算法（Greedy）}
+\label{sec:greedy}
+
+\subsection{贪心是什么}
+
+\begin{defn}[{贪心}]
+每一步都做\textbf{当前看起来最好}的选择（局部最优），选了就不再回头，希望最终得到全局最优。衡量“当前最好”的那个标准叫\term{贪心准则}，例如“结束时间最早”“性价比最高”“边权最小”。
+
+局部最优\textbf{不一定}能得到全局最优。所以贪心题的核心不在算法本身，而在\textbf{证明}。
+\end{defn}
+
+\begin{defn}[{贪心能得到最优解的两个性质}]
+\begin{itemize}
+\item \term{最优子结构}：做完一次贪心选择 $s_1$ 后，原问题最优解 $A$ 去掉 $s_1$，剩下的 $A-\{s_1\}$ 是剩余子问题的最优解。通常用反证法证明。
+\item \term{贪心选择性}：存在一个最优解包含第一次贪心选择。通常用\textbf{替换法}（交换论证）证明：
+  \begin{enumerate}
+  \item 任取一个最优解 $O$；
+  \item 如果 $O$ 不包含贪心选择 $g$，就把 $O$ 中对应的那个元素换成 $g$；
+  \item 证明换完以后仍然可行，而且不变差；
+  \item 所以存在包含 $g$ 的最优解。
+  \end{enumerate}
+\end{itemize}
+两者结合：贪心选择正确，再加上子问题仍然可以贪心地最优求解，用归纳法即得整体最优。
+\end{defn}
+
+\begin{tip}[{贪心 vs 动态规划（课件对比）}]
+\begin{itemize}
+\item \textbf{动态规划}：
+  \begin{itemize}
+  \item 每一步要\textbf{比较所有选择}，选择依赖于子问题的解；
+  \item 自底向上计算。
+  \end{itemize}
+\item \textbf{贪心}：
+  \begin{itemize}
+  \item \textbf{先做选择}，再去解由这个选择剩下的\textbf{唯一一个}子问题；
+  \item 选择只依赖过去，不依赖子问题的解；
+  \item 自顶向下，问题一步步缩小。
+  \end{itemize}
+\item \textbf{共同点}：都需要最优子结构。
+\item 一句话：贪心是“消除了动态性的动态规划”。
+\end{itemize}
+\end{tip}
+
+\subsection{钱币兑换：贪心何时成立}
+\begin{itemize}
+\item 贪心策略：先用面值最大的硬币，能用就用，用不了再换小面值。
+\item 面值为 $1,2,5$ 或人民币体系时，贪心是最优的。
+\item 一般面值下贪心不对。反例：面值 $1,5,11$ 凑 15。
+  \begin{itemize}
+  \item 贪心：$11+1+1+1+1$，共 5 枚；
+  \item 最优：$5+5+5$，共 3 枚。
+  \end{itemize}
+  这时只能用 DP（第 \ref{sec:dp} 章）或回溯。
+\end{itemize}
+
+\subsection{活动安排问题（及其变形，几乎每年的综合题）}
+
+\begin{defn}[{活动安排}]
+\textbf{问题}：$n$ 个活动，活动 $a_i$ 占用时间段 $[s_i,f_i)$，同一时刻资源只能被一个活动使用。若 $f_i\le s_j$ 或 $f_j\le s_i$，称 $a_i,a_j$ \term{相容}。求最大的相容活动子集。
+
+\textbf{贪心策略}：按\textbf{结束时间}从早到晚排序，依次选择与已选活动相容的活动。
+\begin{itemize}
+\item “最短的活动优先”有反例；
+\item “最早开始的活动优先”也有反例；
+\item 只有“最早结束”是对的。直觉：结束得越早，留给后面的时间越多。
+\end{itemize}
+
+\textbf{复杂度}：排序 $O(n\log n)$，扫描 $\Theta(n)$。
+\end{defn}
+
+\begin{defn}[{证明（标准写法，背下来）}]
+\textbf{贪心选择性}：设 $a_m$ 是结束最早的活动，$A$ 是任一最优解，$a_k$ 是 $A$ 中结束最早的活动。
+\begin{itemize}
+\item 若 $a_k=a_m$，结论已成立；
+\item 否则令 $A'=A-\{a_k\}\cup\{a_m\}$。因为 $f_m\le f_k$，而 $A$ 中其他活动都在 $f_k$ 之后才开始，所以也都在 $f_m$ 之后才开始，$A'$ 仍然相容。又 $|A'|=|A|$，所以 $A'$ 也是最优解，且包含 $a_m$。
+\end{itemize}
+
+\textbf{最优子结构}：选定 $a_m$ 后，剩下的问题是“在 $f_m$ 之后开始的活动”中选最多的相容活动。若 $A'-\{a_m\}$ 不是这个子问题的最优解，换成更大的解后再加上 $a_m$，就会比 $A'$ 更大，与 $A'$ 最优矛盾。
+\end{defn}
+
+\begin{exam}[{例 1（课件）11 个活动已按结束时间排序}]
+\begin{center}
+\begin{tabular}{c|ccccccccccc}
+$i$&1&2&3&4&5&6&7&8&9&10&11\\\hline
+$s_i$&1&3&0&5&3&5&6&8&8&2&12\\
+$f_i$&4&5&6&7&8&9&10&11&12&13&14
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item 选 $a_1$，结束于 4；
+\item 第一个 $s\ge4$ 的是 $a_4$，结束于 7；
+\item 第一个 $s\ge7$ 的是 $a_8$，结束于 11；
+\item 第一个 $s\ge11$ 的是 $a_{11}$。
+\end{itemize}
+结果为 $\{a_1,a_4,a_8,a_{11}\}$，共 4 个。
+\end{exam}
+
+\begin{exam}[{例 2（19-20 综合 1，12 分）删除最少的区间，使剩余区间互不重叠}]
+\textbf{转化}：最少删除数 $= n-$ 最多能保留的互不重叠区间数。后者就是活动安排问题。
+
+\textbf{算法}：按右端点排序，记 $end=-\infty$，依次扫描：
+\begin{itemize}
+\item 若 $l_i\ge end$，保留该区间，令 $end\gets r_i$；
+\item 否则删除该区间，删除计数 $+1$。
+\end{itemize}
+
+\textbf{复杂度}：$O(n\log n)$。
+
+\textbf{证明}：与活动安排完全相同，用替换法，最早结束的区间一定可以出现在某个最优保留集合中。
+
+\textbf{例}：$[1,2],[2,3],[3,4],[1,3]$ 按右端点排序为 $[1,2],[2,3],[1,3],[3,4]$。依次保留 $[1,2]$、$[2,3]$，删除 $[1,3]$（因为 $1<3$），保留 $[3,4]$。共删除 1 个。
+\end{exam}
+
+\begin{exam}[{例 3（22-23 综合 1）最少需要几间教室，才能安排下所有活动？（区间划分）}]
+\textbf{算法}：
+\begin{itemize}
+\item 按\textbf{开始时间}排序，用一个最小堆维护“每间教室的最早空闲时刻”，即该教室最后一个活动的结束时间。
+\item 依次处理每个活动：
+  \begin{itemize}
+  \item 如果堆顶那间教室在它开始前已经空出（堆顶 $\le s_i$），就用这间教室，更新它的空闲时刻为 $f_i$；
+  \item 否则新开一间教室。
+  \end{itemize}
+\end{itemize}
+
+\textbf{复杂度}：$O(n\log n)$。
+
+\textbf{例}：$(1,6),(4,8),(9,10),(7,18)$ 按开始时间为 $(1,6),(4,8),(7,18),(9,10)$。
+\begin{enumerate}
+\item $(1,6)$：开教室 1；
+\item $(4,8)$：$4<6$，开教室 2；
+\item $(7,18)$：教室 1 在 6 空出，$6\le7$，用教室 1；
+\item $(9,10)$：教室 2 在 8 空出，用教室 2。
+\end{enumerate}
+共 2 间。
+
+\textbf{证明要点}：
+\begin{itemize}
+\item 下界：新开第 $k$ 间教室时，已有 $k-1$ 间教室全被占用，此刻有 $k$ 个活动两两重叠，所以至少需要 $k$ 间；而算法恰好用了 $k$ 间，因此最优。
+\item 也可以按标准答案的写法：先证最优子结构，再用替换法证明“把活动放进最早结束的教室”是正确的贪心选择。
+\end{itemize}
+\end{exam}
+
+\begin{exam}[{例 4（21-22 简答 4）24 小时环形活动安排}]
+\textbf{难点}：活动可以跨越午夜，时间轴是一个圆，没有天然的“起点”。
+
+\textbf{思路}：
+\begin{itemize}
+\item 枚举一个“必选”活动 $a_k$；
+\item 从 $f_k$ 处把圆剪开，拉直成区间 $[f_k,f_k+24)$；
+\item 删去与 $a_k$ 冲突的活动；
+\item 在这条直线上做“最早结束优先”的贪心；
+\item 对所有 $k$ 取最好的结果。
+\end{itemize}
+
+\textbf{复杂度}：排序 $O(n\log n)$，每个 $k$ 扫描 $O(n)$，总计 $O(n^2)$。
+
+\textbf{例}：选 $(9\text{pm},4\text{am})$，从 4am 剪开。$(6\text{pm},6\text{am})$ 和 $(3\text{am},2\text{pm})$ 都与它冲突，只剩 $(1\text{pm},7\text{pm})$ 可选，共 2 个。
+
+参考答案的思路与此类似：找一个基准时刻把圆剪开，再按结束时间贪心。
+\end{exam}
+
+\subsection{调度与装载}
+
+\begin{exam}[{例 5（21-22 综合 1）单机调度，最小化平均完成时间}]
+\textbf{算法}：\term{最短处理时间优先}（SPT），按 $p_i$ 从小到大依次执行。复杂度 $O(n\log n)$。
+
+\textbf{直觉}：总完成时间
+\[
+\sum c_i=n p_{(1)}+(n-1)p_{(2)}+\cdots+1\cdot p_{(n)},
+\]
+排在前面的任务被“乘”的次数多，所以短的任务应该放在前面。
+
+\textbf{证明}（交换论证）：
+\begin{itemize}
+\item 假设最优解中存在相邻的两个任务 $a$ 在 $b$ 前，但 $p_a>p_b$；
+\item 交换 $a$ 和 $b$：其他任务的完成时间不变，$b$ 提前了 $p_a$，$a$ 推后了 $p_b$；
+\item 总和变化 $p_b-p_a<0$，变得更优，矛盾。
+\end{itemize}
+所以最优解必然按 $p$ 升序排列。
+
+\textbf{例}：$p_1=3$，$p_2=5$。先做 $a_1$，平均完成时间为 $(3+8)/2=5.5$，最小。（原题这里把两种顺序的数值写反了，按 SPT 算出最优为 5.5。）
+\end{exam}
+
+\begin{exam}[{例 6（20-21 综合 1）轮船装载，使装入的集装箱\textbf{个数}最多}]
+\textbf{算法}：按重量从轻到重排序，能装就装，装不下就停止。复杂度 $O(n\log n)$。
+
+\textbf{证明}（替换法）：
+\begin{itemize}
+\item 设贪心解为 $x_1..x_k$（最轻的 $k$ 个），最优解为 $y$；
+\item 若 $y$ 中某个被选的箱子 $j$ 不属于这 $k$ 个最轻的箱子，而某个最轻的箱子 $i$ 没被选，则把 $j$ 换成 $i$；
+\item 因为 $w_i\le w_j$，总重量不增，仍然可行，箱子个数不变；
+\item 反复替换，就把最优解变成了贪心解，所以贪心解是最优的。
+\end{itemize}
+\end{exam}
+
+\subsection{小数背包 vs 0-1 背包}
+
+\begin{defn}[{小数背包（考试范围点名）}]
+\textbf{问题}：物品可以只拿一部分。
+
+\textbf{算法}：按\textbf{性价比} $v_i/w_i$ 从高到低排序，依次整件装入；最后一件装不下时，按剩余容量装入其中一部分。排序 $O(n\log n)$，装包 $\Theta(n)$。
+
+\textbf{证明}（替换法）：
+\begin{itemize}
+\item 设贪心解为 $X$，最优解为 $Y$，第一个不同的位置为 $j$，则必有 $y_j<x_j$；
+\item 把后面性价比更低的物品减少 $x_j-y_j$ 的重量，换成物品 $j$；
+\item 总重量不变，价值变化为 $(x_j-y_j)\big(\frac{v_j}{w_j}-\frac{v_{j'}}{w_{j'}}\big)\ge0$，不变差；
+\item 反复替换即得 $X$，所以 $X$ 是最优解。
+\end{itemize}
+\end{defn}
+
+\begin{exam}[{例 7（课件例 22）$C=100$，$w=(10,20,30,40,50)$，$v=(20,30,65,40,60)$}]
+三种贪心准则对比：
+\begin{itemize}
+\item 按价值：得 145；
+\item 按重量：得 155；
+\item 按性价比 $(2,1.5,2.1,1,1.2)$：依次装 3、1、2，再装物品 5 的 $\frac45$，得 $65+20+30+48=163$，最优。
+\end{itemize}
+\end{exam}
+
+\begin{trap}[{0-1 背包不能用贪心}]
+反例：$C=9$，三个物品 $(w,v)=(3,4),(4,5),(5,6)$。
+\begin{itemize}
+\item 按性价比贪心：拿 1、2，价值 9，剩下 2 的空间浪费了；
+\item 最优：拿 2、3，价值 11。
+\end{itemize}
+原因：物品不能切分，背包可能装不满，“性价比”就失去了意义。所以 0-1 背包要用 DP、回溯或分支限界。真题里“小数背包不是 NPC 问题”就是从这里来的。
+\end{trap}
+
+\subsection{最小生成树（MST）}
+
+\begin{defn}[{最小生成树}]
+\textbf{生成树}：连通无向图的一个子图，包含全部 $n$ 个顶点、$n-1$ 条边，且无环。\term{最小生成树}是边权之和最小的生成树。
+
+\term{割性质}（MST 性质）：把顶点集分成 $U$ 和 $V-U$ 两部分，横跨两部分的边中权最小的那条边，一定属于某棵 MST。
+
+\textbf{证明}（替换法）：
+\begin{itemize}
+\item 设最小边 $e$ 不在某棵 MST $T$ 中，把 $e$ 加入 $T$，会形成一个环；
+\item 环上必有另一条横跨 $U$ 与 $V-U$ 的边 $e'$，删去 $e'$ 得到新树 $T'$；
+\item $w(T')=w(T)+w_e-w_{e'}\le w(T)$，所以 $T'$ 也是 MST，且包含 $e$。
+\end{itemize}
+\end{defn}
+
+\paragraph{Kruskal（选边）}
+\begin{itemize}
+\item 把所有边按权从小到大排序，依次考虑；
+\item 如果一条边的两端属于不同的连通分量，就加入，并用 UNION 合并两个分量；否则跳过，因为加入会成环。
+\item 判断“是否属于同一分量”用\textbf{并查集}的 FIND。
+\item 复杂度：$O(m\log m)$，主要花在排序上。
+\end{itemize}
+
+\paragraph{Prim（选点）}
+\begin{itemize}
+\item 从任一根节点出发，维护一棵不断长大的树；
+\item 每次选一条连接“树内”与“树外”的\textbf{最小边}，把它的树外端点加入树；
+\item 每个树外顶点 $v$ 记录 $weight(v)$（它到树的最小边权）和 $prev(v)$（这条边在树内的端点）；新点加入后，更新其邻点的 $weight$；
+\item 复杂度：用数组 $O(n^2)$，用堆 $O(m\log n)$。
+\end{itemize}
+两者的正确性都来自割性质和最优子结构。
+
+\begin{exam}[{例 8（课件 6 点图）}]
+边为 1-2:5，1-3:6，1-4:4，2-3:1，2-4:2，3-4:2，3-5:5，3-6:3，4-6:4，5-6:4。
+\begin{itemize}
+\item \textbf{Kruskal}：依次加入 2-3(1)、3-4(2)；跳过 2-4，因为会成环；再加入 3-6(3)、1-4(4)、5-6(4)。总权 14。
+\item \textbf{Prim}（从 1 出发）：依次加入 1-4(4)、4-3(2)、3-2(1)、3-6(3)、6-5(4)，得到同一棵树。
+\end{itemize}
+\end{exam}
+
+\begin{trap}[{高频选择题}]
+\begin{itemize}
+\item “Prim 以节点 $r$ 为根时选的第一条边”：\textbf{与 $r$ 相连的边中权最小的那条}。“Kruskal 选的第一条边”：\textbf{全图权最小的边}。两者经常不同。\src{19-20, 21-22, 24-25}
+\item Prim 求最小生成树，Dijkstra 求单源最短路径，两者都是贪心，代码几乎一样，区别在于：
+  \begin{itemize}
+  \item Prim 选“\textbf{到树}的边最短”的点，比较的是 $w(u,v)$；
+  \item Dijkstra 选“\textbf{到源点}的路径最短”的点，比较的是 $d(u)+w(u,v)$。
+  \end{itemize}
+  有选项故意把这两句对调，那个选项就是错的。\src{22-23, 24-25}
+\item 用堆实现时，Dijkstra 的复杂度为 $O(m\log n)$。这个说法是对的。
+\end{itemize}
+\end{trap}
+
+\subsection{Huffman 编码}
+
+\begin{defn}[{Huffman 编码}]
+\begin{itemize}
+\item \term{前缀码}：任何一个码字都不是另一个码字的前缀，所以解码时不会产生歧义。
+\item \textbf{目标}：给定各字符的频率，构造前缀码，使\term{加权平均码长} $\sum f_i\cdot \text{depth}_i$ 最小。
+\item \textbf{算法}：反复取出频率\textbf{最小的两个}节点，合并成一个新节点（频率相加），再放回集合，直到只剩一个节点。左分支记 0，右分支记 1。
+\item \textbf{复杂度}：用最小堆为 $O(n\log n)$；每次都重新排序则为 $O(n^2\log n)$。
+\item \textbf{正确性}：
+  \begin{itemize}
+  \item 频率最低的两个字符可以是最深的一对兄弟（交换论证）；
+  \item 把它们合并成一个字符后，剩下的问题同样具有最优子结构。
+  \end{itemize}
+\end{itemize}
+\end{defn}
+
+\begin{exam}[{例 9（24-25 选择 12）频次 $5,4,6,3,2$，求加权平均码长}]
+\begin{enumerate}
+\item 合并 $2+3=5$；
+\item 剩 $4,5,5,6$，合并 $4+5=9$；
+\item 剩 $5,6,9$，合并 $5+6=11$；
+\item 剩 $9,11$，合并 $9+11=20$。
+\end{enumerate}
+\textbf{速算}：带权路径长度 WPL = 所有合并节点的权之和 $=5+9+11+20=45$。总频次为 20，所以平均码长为 $45/20=\mathbf{2.25}$，选 C。
+\end{exam}
+
+\begin{tip}[{贪心综合题答题模板（12 分左右）}]
+\begin{enumerate}
+\item \textbf{算法思想}：一句话写出贪心准则，如“按结束时间升序”，再写出伪代码或步骤。
+\item \textbf{复杂度}：通常是排序 $O(n\log n)$ 加扫描 $O(n)$，合计 $O(n\log n)$。
+\item \textbf{证明最优}，分两段写：
+  \begin{itemize}
+  \item 最优子结构：用反证法，“若子问题的解不是最优的，替换后原解会更优，矛盾”。
+  \item 贪心选择性：用替换法，“任取最优解，把其中第一个元素换成贪心选择，仍然可行且不变差”。
+  \end{itemize}
+\end{enumerate}
+\end{tip}

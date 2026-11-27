@@ -1,0 +1,13 @@
+# LaTeX 中间文件
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.xdv
+*.synctex.gz
+build/
+
+# 系统文件
+.DS_Store

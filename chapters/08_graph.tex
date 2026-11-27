@@ -1,0 +1,303 @@
+\section{图算法：遍历与最短路径}
+\label{sec:graph}
+
+记号：$n=|V|$ 为顶点数，$m=|E|$ 为边数。图可以用\term{邻接矩阵}存储（$n\times n$，查询一条边 $O(1)$），也可以用\term{邻接表}存储（空间 $O(n+m)$，遍历更快）。
+
+\subsection{深度优先搜索 DFS}
+
+\begin{defn}[{DFS 与先序号、后序号}]
+\textbf{思路}：一条路走到底，走不动了再退回上一个岔路口。直觉上是“离起点越远的越先访问”。
+
+DFS 给每个顶点打两个号：
+\begin{itemize}
+\item \term{先序号} $\pre(v)$（predfn）：\textbf{第一次访问} $v$ 时的序号；
+\item \term{后序号} $\post(v)$（postdfn）：$v$ 的所有邻点都处理完、\textbf{退出} $v$ 时的序号。
+\end{itemize}
+两个号各用一个独立的计数器，都从 1 开始。
+
+访问过程中走过的边构成 \term{DFS 生成树}；图不连通时得到生成森林。
+
+\textbf{复杂度}：每个点访问一次，每条边检查一次（无向边检查两次），总计 $\Theta(n+m)$。
+\end{defn}
+
+\begin{algo}[{dfs$(v)$}]
+visited$(v)\gets$ true;\quad predfn $\gets$ predfn$+1$;\quad $\pre(v)\gets$ predfn\\
+\kw{for} 每条边 $(v,w)$ \kw{do}\quad \kw{if} \kw{not} visited$(w)$ \kw{then} dfs$(w)$\\
+postdfn $\gets$ postdfn$+1$;\quad $\post(v)\gets$ postdfn
+\end{algo}
+
+\subsubsection{边的分类（每年必考）}
+
+\begin{defn}[{DFS 中边 $(v,w)$ 的四种类型（有向图）}]
+\begin{itemize}
+\item \term{树边}：探测这条边时 $w$ 还没被访问过，于是从 $v$ 走到 $w$。
+\item \term{回边}（back edge）：$w$ 已被访问，且是 $v$ 的\textbf{祖先}，即从子孙指回祖先。
+\item \term{前向边}（forward edge）：$w$ 已被访问，且是 $v$ 的\textbf{子孙}，但不是直接经由这条边访问到的，即从祖先跳到子孙。
+\item \term{横跨边}（cross edge）：$w$ 已被访问，且两者\textbf{没有祖先—子孙关系}，即从一棵子树指向另一棵已经访问完的子树。
+\end{itemize}
+\textbf{无向图}只有树边和回边两类。
+\end{defn}
+
+\begin{defn}[{用先序号、后序号判断边型（建议抄到 A4 纸上）}]
+\begin{center}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+边 $v\to w$ 的类型 & $\pre$ 比较 & $\post$ 比较 & 记忆方法 \\
+\midrule
+树边 / 前向边 & $\pre(v)<\pre(w)$ & $\post(v)>\post(w)$ & $v$ 先进后出，把 $w$ 包在里面 \\
+回边 & $\pre(v)>\pre(w)$ & $\post(v)<\post(w)$ & $w$ 把 $v$ 包在里面，$w$ 是祖先 \\
+横跨边 & $\pre(v)>\pre(w)$ & $\post(v)>\post(w)$ & $w$ 早就进出完毕，两者不相交 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{区间直觉}：把每个点看成时间区间 $[\pre,\post]$。
+\begin{itemize}
+\item 祖先的区间包含子孙的区间；
+\item 没有祖先—子孙关系的两个点，区间互不相交，而且横跨边总是从\textbf{后访问的}指向\textbf{先访问的}。
+\end{itemize}
+\end{defn}
+
+\begin{exam}[{例 1（19-20、22-23 原题）$i$ 的先序号 $>$ $j$ 的先序号，但 $i$ 的后序号 $<$ $j$ 的后序号，边 $i\to j$（不在树中）是什么边？}]
+$j$ 先进入、后退出，把 $i$ 包在里面，所以 $j$ 是 $i$ 的祖先。从子孙指向祖先，是\textbf{回边}。
+
+变体（20-21）：$i$ 的先序号和后序号都比 $j$ 大，那么是\textbf{横跨边}。
+\end{exam}
+
+\begin{exam}[{例 2（课件例 25）有向图，从 $a$ 出发 DFS}]
+边为 $a\to b$，$a\to c$，$c\to a$，$a\to e$，$b\to d$，$d\to a$，$c\to d$，$c\to e$，$e\to b$，按字母序访问邻点。
+
+\textbf{访问过程}：$a\to b\to d$；$d\to a$ 时 $a$ 已访问；退回 $a$，走 $a\to c$；$c\to a$、$c\to d$ 时两点都已访问；走 $c\to e$；$e\to b$ 时 $b$ 已访问。
+
+\textbf{序号} $(\pre,\post)$：$a(1,5)$，$b(2,2)$，$d(3,1)$，$c(4,4)$，$e(5,3)$。
+
+\textbf{分类}：
+\begin{itemize}
+\item 树边：$a\to b$，$b\to d$，$a\to c$，$c\to e$；
+\item 回边：$d\to a$，$c\to a$；
+\item 横跨边：$c\to d$，$e\to b$；
+\item 前向边：$a\to e$。考察 $a\to e$ 时 $e$ 已经作为 $c$ 的孩子被访问过了。
+\end{itemize}
+\end{exam}
+
+\begin{trap}[{为什么无向图 DFS 没有前向边和横跨边？}]
+\begin{itemize}
+\item \textbf{没有前向边}：设 $w$ 是 $v$ 的子孙，边 $(v,w)$ 也就是边 $(w,v)$。在访问 $w$ 时，这条边已经被当作“$w$ 指向祖先 $v$”的回边检查过了，所以不会再被当作前向边。
+\item \textbf{没有横跨边}：设 $w$ 先于 $v$ 被访问，且 $(w,v)$ 有边。那么访问 $w$ 时 $v$ 还没被访问，DFS 会沿这条边走到 $v$，它就成了树边，两者因此有祖先—子孙关系。
+\end{itemize}
+\end{trap}
+
+\begin{exam}[{例 3（21-22 简答 3，8 分）用栈实现 DFS，并计算先序号、后序号}]
+参考答案的思路：压栈时计算先序号，弹栈时计算后序号。
+\begin{enumerate}
+\item 起点压栈，并赋先序号；
+\item 栈非空时，\textbf{查看}栈顶元素 $v$，但不弹出：
+  \begin{itemize}
+  \item 若 $v$ 还有未访问的邻点 $w$：访问 $w$，赋予下一个先序号，把 $w$ 压栈；
+  \item 否则 $v$ 的邻点全部处理完：弹出 $v$，赋予下一个后序号。
+  \end{itemize}
+\end{enumerate}
+\textbf{要点}：不能一次把所有邻点都压栈，否则就得不到正确的后序号。
+\end{exam}
+
+\subsubsection{DFS 的应用}
+\begin{itemize}
+\item \textbf{判断是否有环}：DFS 中出现回边，图就有环。连通无向图也可以直接看边数：无环当且仅当 $m=n-1$。
+\item \term{拓扑排序}：针对有向无环图（DAG），要求每条边 $v\to w$ 中 $v$ 排在 $w$ 前面。
+  \begin{itemize}
+  \item 做法：DFS 后\textbf{按后序号从大到小}输出顶点，后序号顺序正好是反拓扑序。
+  \item 实现：在 DFS 退出顶点时把它压栈，最后依次弹栈输出。
+  \item 拓扑序不唯一。
+  \end{itemize}
+\item \term{关节点}（割点）：删去后图变得不连通的顶点（考试范围点名）。
+  \begin{itemize}
+  \item $\alpha(v)=\pre(v)$，即 $v$ 自己的“层级”。
+  \item $\beta(v)$ 是 $v$ 及其子孙通过\textbf{一条回边}能到达的最小先序号，即最高的层级：
+  \[
+  \beta(v)=\min\{\alpha(v),\ \beta(\text{孩子}),\ \alpha(u)\ :\ (v,u)\ \text{是回边}\}.
+  \]
+  \item \textbf{根节点}：DFS 树中有 $\ge2$ 个孩子时是关节点。
+  \item \textbf{非根节点} $v$：存在一个孩子 $w$ 满足 $\beta(w)\ge\alpha(v)$ 时是关节点。意思是 $w$ 这棵子树绕不过 $v$ 爬到更高的地方。
+  \item 课件例子：图中 b、h、i 是关节点；根 a 只有一个孩子，不是关节点。
+  \end{itemize}
+\end{itemize}
+
+\subsection{广度优先搜索 BFS}
+
+\begin{defn}[{BFS}]
+\textbf{思路}：一层一层向外扩，直觉上是“离起点越近的越先访问”。用\textbf{队列}实现。
+\begin{itemize}
+\item 顶点\textbf{入队时}就标记为已访问，否则同一个点会多次入队。
+\item bfn 记录访问顺序。
+\item 复杂度 $\Theta(n+m)$。
+\end{itemize}
+\textbf{边的分类}：
+\begin{itemize}
+\item 无向图：只有树边和横跨边；
+\item 有向图：有树边、回边、横跨边，\textbf{没有前向边}。
+\end{itemize}
+\textbf{为什么没有前向边}：BFS 逐层生成树，子孙总比祖先晚被访问。探测 $(v,w)$ 时，若 $w$ 是 $v$ 的子孙，它不可能已经被访问过。
+\end{defn}
+
+\begin{trap}[{数据结构对应}]
+DFS 用\textbf{栈}（递归调用本身就是一个系统栈），BFS 用\textbf{队列}。选 B。\src{21-22 选择 13}
+
+延伸：分支限界的 FIFO 版用队列，最小耗费版用\textbf{优先队列}（堆）。
+\end{trap}
+
+\begin{exam}[{例 4（22-23 简答 3）BFS 变体：求 $s$ 到每个点 $v$ 的最少跳数 $d(v)$，以及跳数最少的路径条数 $k(v)$}]
+\textbf{关键事实}：BFS 第一次到达某个点时，走的跳数就是最少跳数。到达 $v$ 的最短路径条数，等于 $v$ 在上一层的所有前驱的最短路径条数之和。
+
+\begin{algo}
+\kw{for} 每个 $v$: $d[v]\gets\infty$,\ $k[v]\gets0$;\quad $d[s]\gets0$,\ $k[s]\gets1$;\quad $Q\gets\{s\}$\\
+\kw{while} $Q$ 非空:\ $u\gets$ dequeue$(Q)$\\
+\I \kw{for} 每个 $v\in adj(u)$:\\
+\I\I \kw{if} $d[v]=\infty$ \kw{then} $d[v]\gets d[u]+1$;\ $k[v]\gets k[u]$;\ enqueue$(v)$ \quad // 第一次到达\\
+\I\I \kw{else if} $d[v]=d[u]+1$ \kw{then} $k[v]\gets k[v]+k[u]$ \quad // 又一条同样短的路
+\end{algo}
+复杂度 $\Theta(n+m)$。
+\end{exam}
+
+\subsection{单源最短路径}
+
+\begin{defn}[{松弛（relax）——所有最短路算法的公共动作}]
+设 $d(v)$ 是当前已知的、源点到 $v$ 的最短距离估计。检查边 $(u,v)$：如果经过 $u$ 走到 $v$ 更短，就更新
+\[
+\text{若 } d(u)+w(u,v)<d(v)\text{，则 } d(v)\gets d(u)+w(u,v),\quad prev(v)\gets u .
+\]
+各算法的区别只在于\textbf{按什么顺序、松弛多少次}。
+\end{defn}
+
+\subsubsection{Dijkstra（贪心，要求边权非负）}
+\begin{itemize}
+\item 维护两个集合：$X$ 存放已确定最短距离的点，$Y$ 存放其余的点。
+\item 每次从 $Y$ 中取出 $d$ 最小的点 $u$ 放入 $X$，再用 $u$ 松弛它的所有邻点。
+\item 复杂度：用数组 $O(n^2)$，用堆 $O(m\log n)$。
+\item \textbf{正确性}：$u$ 是 $Y$ 中 $d$ 最小的点。任何其他路径都要先经过 $Y$ 中的某个点 $y$，而 $d(y)\ge d(u)$，且后面的边权都非负，所以不可能比 $d(u)$ 更短。
+\end{itemize}
+
+\begin{exam}[{例 5（课件）有向图，源点 0}]
+边为 $0\to1(9)$，$0\to2(1)$，$2\to1(3)$，$1\to3(4)$，$3\to2(2)$，$2\to4(4)$，$3\to4(5)$，$4\to3(2)$，$3\to5(8)$，$4\to5(2)$。
+
+\textbf{加入 $X$ 的顺序}：
+\begin{itemize}
+\item 加入 0；
+\item 加入 2，$d=1$：更新 $d_1=4$，$d_4=5$；
+\item 加入 1，$d=4$：更新 $d_3=8$；
+\item 加入 4，$d=5$：更新 $d_3=7$，$d_5=7$；
+\item 加入 3，$d=7$；
+\item 加入 5，$d=7$。
+\end{itemize}
+
+\textbf{答题方式}：每一步列出 $X$ 集合和 $d$ 数组，逐行写出。
+\end{exam}
+
+\begin{exam}[{例 6（22-23 简答 1，6 分）给出一个使 Dijkstra 出错的负权图}]
+有向图 $s\to a\,(2)$，$s\to b\,(3)$，$b\to a\,(-4)$。
+\begin{itemize}
+\item Dijkstra 先确定 $a$，$d(a)=2$；之后确定 $b$，$d(b)=3$，但 $a$ 已经在 $X$ 中，不会再被更新。
+\item 实际的最短路是 $s\to b\to a$，长度为 $-1$。
+\end{itemize}
+\textbf{注意}：题目说的是“无向图”，但在无向图中，一条负权边 $u$--$v$ 来回走就构成负环。所以举例时最好画成有向图，或者说明“把无向边视为一对有向边时不能来回走”。标准答案是 $v_1v_2=2$，$v_1v_3=3$，$v_2v_3=-4$，与此同理。
+\end{exam}
+
+\subsubsection{Bellman-Ford（可以有负权，能检测负环）}
+\begin{itemize}
+\item 把\textbf{所有边}松弛一遍，重复 $n-1$ 轮。最短路最多有 $n-1$ 条边，所以 $n-1$ 轮足够。
+\item 再检查一遍所有边：如果还能松弛，说明存在\textbf{负环}，返回 false。
+\item 复杂度 $O(nm)$。
+\item \term{SPFA}【了解】：只把上一轮 $d$ 值变化了的点放进队列，只松弛它们的出边。最坏仍是 $O(nm)$，平均 $O(km)$。某个点入队 $n$ 次，就说明有负环。
+\end{itemize}
+
+\begin{exam}[{例 7（21-22 选择 9）关于最短路，哪个描述错误？}]
+\begin{itemize}
+\item A“所有边加上同一个正数，最短路径不变”：\textbf{错}。边数多的路径加得多。例如原来 $1\to2\to3$ 长 2，$1\to3$ 长 3；每边加 2 后，前者变成 6，后者变成 5，最短路变了。课件讲 Johnson 算法时专门问过这个问题。
+\item B“Dijkstra 只能用于非负边”：对。
+\item C“图中有负环时，可以用 Bellman-Ford 求最短路”：这种情况下最短路不存在，BF 只能\textbf{检测}出负环。
+\item D“相邻两点满足 $d(j)\le w+d(i)$，且 $d(i)\le w+d(j)$”：对，这就是\term{三角不等式}，在无向图中两个方向都成立。
+\end{itemize}
+标准答案选 A。
+\end{exam}
+
+\subsubsection{差分约束【了解】}
+\begin{itemize}
+\item 约束 $x_j-x_i\le w$ 可以改写成 $x_j\le x_i+w$，和松弛后的三角不等式一模一样。所以每个约束对应一条边 $i\to j$，权为 $w$。
+\item 加一个超级源点 $v_0$，向所有点连权为 0 的边，然后跑 Bellman-Ford 或 SPFA，$x_i=d(v_i)$ 就是一组解。
+\item 有负环则无解。
+\item 若 $x$ 是一组解，则 $x+k$ 也是一组解。
+\end{itemize}
+
+\subsection{多源（所有点对）最短路径}
+
+\begin{defn}[{Floyd 算法（DP，考试范围点名“所有点对的最短路径”）}]
+$d^{(k)}_{ij}$ 表示从 $i$ 到 $j$、中间只允许经过顶点 $\{1..k\}$ 的最短路径长度。最短路径要么不经过 $k$，要么经过 $k$：
+\[
+d^{(k)}_{ij}=\min\{\,d^{(k-1)}_{ij},\ d^{(k-1)}_{ik}+d^{(k-1)}_{kj}\,\},\qquad d^{(0)}_{ij}=w_{ij}\ (\text{无边时为}\ \infty).
+\]
+三重循环 $k,i,j$，\textbf{$k$ 必须在最外层}。复杂度 $\Theta(n^3)$。可以处理负权边，但不能有负环。
+\end{defn}
+
+\begin{tip}[{手算 Floyd 的技巧}]
+算 $D_k$ 时：
+\begin{itemize}
+\item \textbf{第 $k$ 行、第 $k$ 列和对角线都不会变}，直接照抄；
+\item 其余格子只需检查“第 $k$ 列的值 + 第 $k$ 行的值”是否更小，即 $D[i][k]+D[k][j]<D[i][j]$；
+\item 如果第 $k$ 列除对角线外全是 $\infty$（没有边进入 $k$），这一步整张矩阵都不变。
+\end{itemize}
+\end{tip}
+
+\begin{exam}[{例 8（24-25 简答 3，8 分）写出全部中间矩阵}]
+\[
+D_0=\begin{pmatrix}0&3&\infty&7\\\infty&0&4&\infty\\\infty&\infty&0&2\\\infty&\infty&\infty&0\end{pmatrix}
+\]
+\begin{itemize}
+\item $k=1$：第 1 列除 $d_{11}$ 外全是 $\infty$，没有点能经过 1 中转，所以 $D_1=D_0$。
+\item $k=2$：$d_{13}=\min(\infty,\ d_{12}+d_{23})=3+4=7$。
+\item $k=3$：$d_{14}=\min(7,\ 7+2)=7$，不变；$d_{24}=\min(\infty,\ 4+2)=6$。
+\item $k=4$：第 4 行除对角线外全是 $\infty$，不变，$D_4=D_3$。
+\end{itemize}
+\[
+D_2=\begin{pmatrix}0&3&7&7\\\infty&0&4&\infty\\\infty&\infty&0&2\\\infty&\infty&\infty&0\end{pmatrix},\qquad
+D_3=D_4=\begin{pmatrix}0&3&7&7\\\infty&0&4&6\\\infty&\infty&0&2\\\infty&\infty&\infty&0\end{pmatrix}.
+\]
+\end{exam}
+
+\begin{exam}[{例 9（课件）}]
+边为 $1\to2(4)$，$1\to3(8)$，$1\to4(6)$，$2\to3(3)$，$3\to1(7)$，$3\to4(9)$，$4\to1(5)$，$4\to3(3)$。
+\begin{itemize}
+\item 加入 $v_1$：$d_{32}=7+4=11$，$d_{42}=5+4=9$；
+\item 加入 $v_2$：$d_{13}=4+3=7$；
+\item 加入 $v_3$：$d_{21}=3+7=10$，$d_{24}=3+9=12$。课件矩阵里写的是 13，但按递推式 $d_{23}+d_{34}=3+9$ 应为 12，课件这里疑似笔误，考试时按公式计算。
+\item 加入 $v_4$：无变化。
+\end{itemize}
+\end{exam}
+
+\begin{exam}[{例 10（20-21 简答 4）两个顶点集合 $V_1,V_2$ 之间的最短距离}]
+先用 Floyd 求出所有点对的最短距离，再取 $\min_{u\in V_1,v\in V_2}d(u,v)$。复杂度 $\Theta(n^3)$。
+
+更快的做法：加一个超级源点，向 $V_1$ 的每个点连权为 0 的边，跑一次 Dijkstra，再取 $V_2$ 中距离的最小值。
+\end{exam}
+
+\paragraph{Johnson 算法【了解】} 目标是让每个点都能跑 Dijkstra。
+\begin{enumerate}
+\item 加超级源点 $v_0$，跑一次 Bellman-Ford，得到 $h(v)$；
+\item 把边权改为 $w'(u,v)=w(u,v)+h(u)-h(v)$。由三角不等式 $w'\ge0$，而且任意一条路径的长度只改变 $h(\text{起点})-h(\text{终点})$，所以最短路径不变；
+\item 从每个点跑一次 Dijkstra。
+\end{enumerate}
+复杂度 $O(mn\log n)$，适合稀疏图。
+
+\subsection{最短路算法对比（建议抄到 A4 纸上）}
+
+\begin{center}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+算法 & 类型 & 思想 & 复杂度 & 负权边 / 负环 \\
+\midrule
+BFS & 单源、无权 & 逐层扩展 & $n+m$ & 不适用 \\
+Dijkstra & 单源 & 贪心 & $n^2$ 或 $m\log n$（堆） & 不能 / 不能 \\
+Bellman-Ford & 单源 & 反复松弛 & $nm$ & 能 / 能检测 \\
+SPFA & 单源 & 队列优化的 BF & 平均 $km$，最坏 $nm$ & 能 / 能检测 \\
+Floyd & 所有点对 & DP & $n^3$ & 能 / 不能 \\
+Johnson & 所有点对 & 重赋权 + Dijkstra & $mn\log n$ & 能 / 能检测（BF 阶段） \\
+\bottomrule
+\end{tabular}
+\end{center}

@@ -1,0 +1,178 @@
+\section{两个数据结构：堆与不相交集}
+\label{sec:ds}
+
+考试范围原话：“掌握堆和不相交集的基本操作，比如插入、删除、创建堆、堆排序等”。几乎每年都有一道堆的选择题，19-20 卷还有一道 6 分的堆操作简答题。
+
+\subsection{堆（Heap）}
+
+\begin{defn}[{定义}]
+\term{最大堆}是一棵\term{完全二叉树}，并且每个父节点 $\ge$ 它的子节点。\term{最小堆}则是每个父节点 $\le$ 子节点。
+
+\textbf{完全二叉树}的意思是：节点从上到下、从左到右依次排满，中间不留空位。
+
+\textbf{数组存储}（下标从 1 开始）：
+\begin{itemize}
+\item 根在 $a[1]$；
+\item $a[j]$ 的左孩子在 $a[2j]$，右孩子在 $a[2j+1]$；
+\item $a[j]$ 的父节点在 $a[\lfloor j/2\rfloor]$。
+\end{itemize}
+\end{defn}
+
+\begin{tip}
+堆只保证“父 $\ge$ 子”，并\textbf{不}保证左右孩子的大小关系，也\textbf{不}保证上一层的元素一定大于下一层。所以堆只是“基本有序”。它的长处是：$O(1)$ 拿到最大值，$O(\log n)$ 插入或删除。
+\end{tip}
+
+\paragraph{判断一个数组是不是最大堆} 对每个 $i\le\lfloor n/2\rfloor$，检查 $a[i]\ge a[2i]$，以及 $a[i]\ge a[2i+1]$（如果右孩子存在）。
+
+\begin{exam}[{例 1（24-25 选择 6）哪个不是最大堆？}]
+四个选项是 A.\,[7,6,5,4,3]，B.\,[9,4,7,2,1,6,5,3]，C.\,[8]，D.\,[9,4,8,3,2,5]。
+
+看 B：$a[4]=2$ 的左孩子是 $a[8]=3>2$，违反堆性质，所以选 B。
+
+\textbf{技巧}：一个一个检查“父 vs 子”。最容易出错的位置在最后几个内部节点。
+\end{exam}
+
+\subsubsection{两个基本动作：上移与下移}
+\begin{itemize}
+\item \term{上移（Sift-up）}：节点比父节点大时，与父节点交换，一直往上直到满足堆性质。用于\textbf{插入}。
+\item \term{下移（Sift-down）}：节点比孩子小时，与\textbf{较大的那个孩子}交换，一直往下直到满足堆性质。用于\textbf{删除}和\textbf{建堆}。
+\end{itemize}
+两者都只沿一条路径走，代价为 $O(\log n)$。
+
+\begin{algo}[{Sift-down$(a,i)$}]
+\kw{while} $2i\le n$ \kw{do}\\
+\I $t\gets 2i$;\quad \kw{if} $2i+1\le n$ \kw{and} $a[2i+1]>a[2i]$ \kw{then} $t\gets 2i+1$ \quad // 选较大的孩子\\
+\I \kw{if} $a[i]<a[t]$ \kw{then} 交换 $a[i],a[t]$;\ $i\gets t$\quad \kw{else} \kw{break}
+\end{algo}
+
+\subsubsection{四种操作}
+\begin{itemize}
+\item \textbf{插入}：把新元素放到 $a[n+1]$，然后上移。$O(\log n)$。
+\item \textbf{删除 $a[i]$}：用最后一个元素 $a[n]$ 填到位置 $i$，$n\gets n-1$；新值比原值大就上移，比原值小就下移。$O(\log n)$。
+\item \textbf{删除堆顶}：取出 $a[1]$，用 $a[n]$ 填补，再从根开始下移。
+\item \textbf{建堆 Makeheap}：\kw{for} $i\gets\lfloor n/2\rfloor$ \kw{downto} $1$：Sift-down$(a,i)$。
+  \begin{itemize}
+  \item 叶子不用调整，从最后一个内部节点开始，倒着往前做。
+  \item 复杂度是 $\Theta(n)$，而不是 $O(n\log n)$。
+  \end{itemize}
+\end{itemize}
+
+\begin{defn}[{为什么自底向上建堆是 $O(n)$}]
+设 $k=\lfloor\log n\rfloor$。第 $i$ 层有 $2^i$ 个节点，每个节点最多下移 $k-i$ 层，所以
+\[
+T(n)\le\sum_{i=0}^{k-1}2^i(k-i)=2^{k+1}-k-2<2n=O(n).
+\]
+\textbf{直觉}：大多数节点在底部，只需要移动一两层。只有很少的节点在顶部，才需要移动很多层。
+
+对比两种慢方法：逐个插入建堆是 $O(n\log n)$，自上而下反复调整是 $O(n\log^2n)$。
+\end{defn}
+
+\begin{exam}[{例 2（课件）把 $\{5,15,19,12,6,10,7,36,11,8,9,16\}$ 建成最大堆（$n=12$）}]
+从 $i=6$ 倒着做到 $i=1$：
+\begin{itemize}
+\item $i=6$：$10\leftrightarrow16$；
+\item $i=5$：$6\leftrightarrow9$；
+\item $i=4$：$12\leftrightarrow36$；
+\item $i=3$：19 比两个孩子都大，不动；
+\item $i=2$：$15\leftrightarrow36$，交换后 15 比两个孩子都大，停止；
+\item $i=1$：5 依次与 36、15、12 交换。
+\end{itemize}
+结果为 $[36,15,19,12,9,16,7,5,11,8,6,10]$。
+\end{exam}
+
+\begin{exam}[{例 3（19-20 简答 1，6 分）}]
+$A=\langle29,18,10,15,20,9,5,13,2,4,15\rangle$。（1）这是最大堆吗？（2）删除根后写出每一次交换。
+\begin{enumerate}
+\item 不是。$a[2]=18<a[5]=20$。交换 $A[2],A[5]$，得到 $\langle29,20,10,15,18,9,5,13,2,4,15\rangle$，检查后已是堆。
+\item 删除根 29，把 $A[11]=15$ 放到 $A[1]$，得到 $\langle15,20,10,15,18,9,5,13,2,4\rangle$。然后下移：
+  \begin{itemize}
+  \item 15 与较大孩子 20 交换：$A[1]\leftrightarrow A[2]$；
+  \item 在 $A[2]$ 处，15 的孩子是 15、18，与较大的 18 交换：$A[2]\leftrightarrow A[5]$；
+  \item $A[5]$ 的孩子只有 $A[10]=4$，停止。
+  \end{itemize}
+  结果为 $\langle20,18,10,15,15,9,5,13,2,4\rangle$。
+\end{enumerate}
+\end{exam}
+
+\begin{exam}[{例 4（22-23 选择 4）最大堆 $[9,8,7,1,6,4,5]$ 删除 9 之后}]
+\begin{itemize}
+\item 用 5 填根：$[5,8,7,1,6,4]$；
+\item 5 与较大孩子 8 交换：$[8,5,7,1,6,4]$；
+\item 5 的孩子是 1 和 6，与 6 交换：$[8,6,7,1,5,4]$。
+\end{itemize}
+答案是 \textbf{D}。
+\end{exam}
+
+\paragraph{堆排序} 先建最大堆 $O(n)$，再重复 $n-1$ 次“把堆顶换到末尾，堆的大小减 1，从根下移”。
+\begin{itemize}
+\item 总复杂度 $O(n\log n)$，原地排序，空间 $O(1)$。
+\item \textbf{不稳定}。例如 $\{6,\bar5,4,5\}$ 排完后，两个 5 的先后次序会被打乱。
+\end{itemize}
+
+\paragraph{$d$ 堆} 每个节点有 $d$ 个孩子，树高为 $\log_d n$。
+\begin{itemize}
+\item 上移更快：$O(\log_d n)$；
+\item 下移更慢：每层要和 $d$ 个孩子比较，$O(d\log_d n)$。
+\end{itemize}
+
+\subsection{不相交集（并查集，Disjoint Set）}
+
+\begin{defn}[{用途与表示}]
+\textbf{用途}：维护一组互不相交的集合，例如 Kruskal 算法中的“连通分量”。只支持两种操作：
+\begin{itemize}
+\item \texttt{FIND(x)}：$x$ 属于哪个集合？返回所在树的根；
+\item \texttt{UNION(x,y)}：把 $x$ 和 $y$ 所在的两个集合合并。
+\end{itemize}
+
+\textbf{表示}：每个集合是一棵树，每个节点只存一个指向父节点的指针，根节点就是集合的“名字”。
+\end{defn}
+
+\paragraph{朴素合并的问题} 依次执行 UNION$(1,2)$、UNION$(2,3)$、…，可能连成一条长链，FIND 退化为 $O(n)$。
+
+\begin{defn}[{按秩合并（Union by rank）}]
+\begin{itemize}
+\item 每个根记一个\term{秩}（rank），初值为 0，可以近似理解为树高。
+\item 合并时让\textbf{秩小的根指向秩大的根}，合并后的秩不变。
+\item 两个秩相等时，任选一个当新根，新根的秩 $+1$。
+\end{itemize}
+
+\textbf{定理}：按秩合并得到的含 $n$ 个节点的树，秩（高度）$\le\lfloor\log n\rfloor$，所以 FIND 为 $O(\log n)$。
+
+\textbf{证明思路}：秩为 $r$ 的树至少有 $2^r$ 个节点。只有两棵秩相同的树合并时秩才 $+1$，而此时节点数至少翻倍。
+\end{defn}
+
+\begin{exam}[{例 5（21-22 选择 4）$A,B$ 分别有 $m,n$ 个元素，按秩合并后，哪项错误？}]
+\begin{itemize}
+\item $\mathrm{rank}(A)<\mathrm{rank}(B)$ 时，合并后的秩为 $\mathrm{rank}(B)$：正确；
+\item 大于时，同理为 $\mathrm{rank}(A)$：正确；
+\item 相等时，合并后的秩为 $\mathrm{rank}(B)+1$：正确；
+\item “合并后的秩 $>\log(m+n)$”：\textbf{错误}。由上面的定理，秩 $\le\log(m+n)$。
+\end{itemize}
+\end{exam}
+
+\begin{defn}[{路径压缩（Path compression）}]
+执行 FIND$(x)$ 找到根之后，把查找路径上所有节点都\textbf{直接指向根}。以后再查这些节点就几乎是 $O(1)$。
+
+\textbf{注意}：路径压缩\textbf{不修改秩}。所以压缩之后，根的秩可能大于树的实际高度。秩只是高度的一个上界。
+\end{defn}
+
+\begin{exam}[{例 6（课件）初始 $\{1\},\dots,\{9\}$}]
+\begin{enumerate}
+\item UNION$(1,2)$、$(3,4)$、$(5,6)$、$(7,8)$：得到 $1\to2$，$3\to4$，$5\to6$，$7\to8$，根 2、4、6、8 的秩都是 1。
+\item UNION$(2,4)$：$2\to4$，4 的秩变为 2。
+\item UNION$(8,9)$：9 的秩为 0，所以 $9\to8$。
+\item UNION$(6,8)$：两根秩都为 1，$6\to8$，8 的秩变为 2。
+\item FIND$(5)$：路径 $5\to6\to8$，压缩后 5 直接指向 8。
+\item UNION$(4,8)$：两根秩都为 2，$4\to8$，8 的秩变为 3。
+\item FIND$(1)$：路径 $1\to2\to4\to8$，压缩后 1、2 都直接指向 8（4 本来就指向 8）。
+\end{enumerate}
+\end{exam}
+
+\begin{tip}[{本章考点小结}]
+\begin{itemize}
+\item 判断是否为堆：逐个检查父子关系。
+\item 删除堆顶：用最后一个元素填根，然后下移，每次与\textbf{较大的孩子}交换。
+\item 建堆：从 $\lfloor n/2\rfloor$ 开始倒序下移，复杂度 $O(n)$。
+\item 并查集：按秩合并保证高度 $\le\log n$；路径压缩不改秩。
+\end{itemize}
+\end{tip}

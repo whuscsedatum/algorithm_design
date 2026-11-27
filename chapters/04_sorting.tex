@@ -1,0 +1,189 @@
+\section{排序}
+\label{sec:sort}
+
+排序分两大类：
+\begin{itemize}
+\item \term{比较排序}：只通过“比大小”来确定次序，如冒泡、选择、插入、归并、快排、堆排序；
+\item \term{线性排序}（非比较排序）：利用数值本身的信息直接确定位置，如计数、桶、基数排序。
+\end{itemize}
+快速排序和归并排序也是分治的代表，在第 \ref{sec:dc} 章详细讲。
+
+\subsection{几个基础名词}
+\begin{itemize}
+\item \term{稳定}：相等的元素排序后仍保持原来的先后次序。例如 $\bar5$ 原本在 $5$ 前面，排完仍在前面。
+\item \term{原地}（in-place）：只用 $O(1)$ 的额外空间。
+\item \term{逆序对}：满足 $i<j$ 但 $a_i>a_j$ 的一对元素。插入排序和冒泡排序的交换次数都等于逆序对数。
+\end{itemize}
+
+\subsection{简单的平方级排序}
+
+\paragraph{冒泡排序} 相邻元素两两比较，逆序就交换。第 $i$ 趟把未排序部分的最大值“冒”到倒数第 $i$ 位。
+\begin{itemize}
+\item 加一个标志：某一趟没有发生交换，说明已经有序，提前结束。
+\item 最好 $O(n)$（已有序），最坏 $O(n^2)$。
+\item \textbf{稳定}，因为只交换相邻的逆序对。
+\end{itemize}
+
+\paragraph{选择排序} 见第 \ref{sec:basic} 章。比较次数固定为 $\frac{n(n-1)}2$，\textbf{不稳定}。
+
+反例：$\{\bar7,9,7,4,3\}$。第一趟把 3 和 $\bar7$ 交换，$\bar7$ 被换到 7 的后面。
+
+\paragraph{插入排序} 像整理扑克牌：把第 $i$ 个元素从后往前和已排好的部分比较，比它大的元素后移，直到找到位置插入。
+\begin{itemize}
+\item 最好 $\Theta(n)$：已有序时每个元素只比较一次。
+\item 最坏 $\Theta(n^2)$：逆序时共比较 $\frac{n(n-1)}2$ 次。
+\item 平均 $\Theta(n^2)$。
+\item \textbf{稳定}。
+\end{itemize}
+
+\begin{exam}[{例 1（20-21 选择 2 类型）数插入排序的比较次数}]
+对 $\{5,2,4,6,1,3\}$ 做插入排序，逐个插入时的比较次数：
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+插入元素 & 比较过程 & 次数 & 插入后 \\
+\midrule
+2 & 与 5 比 & 1 & 2 5 \\
+4 & 与 5、2 比 & 2 & 2 4 5 \\
+6 & 与 5 比 & 1 & 2 4 5 6 \\
+1 & 与 6、5、4、2 比，到头 & 4 & 1 2 4 5 6 \\
+3 & 与 6、5、4、2 比 & 4 & 1 2 3 4 5 6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+共 12 次。
+
+\textbf{速算公式}：比较次数 = 逆序对数 $+(n-1)-$（插到最前面的次数）。本例 $9+5-2=12$。
+\end{exam}
+
+\paragraph{希尔排序【了解】} 插入排序的改进：
+\begin{itemize}
+\item 先按步长 $h$（如 $n/2,n/4,\dots,1$）分组，组内做插入排序，让元素“跳着”快速移到大致位置；
+\item 最后一趟 $h=1$ 就是普通插入排序，但此时数组已经基本有序，所以很快。
+\end{itemize}
+用希尔步长时最坏仍为 $\Theta(n^2)$，用 Hibbard 步长可降到 $\Theta(n^{3/2})$。希尔排序\textbf{不稳定}。
+
+\subsection{$O(n\log n)$ 排序}
+
+\paragraph{归并排序} 一分为二，分别排序，再\term{合并}（MERGE）。
+\begin{itemize}
+\item 合并两个有序数组时，每次比较两个数组的首元素，取较小者。
+  \begin{itemize}
+  \item 比较次数最少为 $\min(n_1,n_2)$，最多为 $n_1+n_2-1$。
+  \item 相等时取左边的元素，所以归并排序\textbf{稳定}。
+  \end{itemize}
+\item 复杂度：$T(n)=2T(n/2)+n=\Theta(n\log n)$，最好、最坏都一样。需要 $\Theta(n)$ 的额外空间。
+\item \term{自底向上归并}：先把相邻的单个元素两两合并，再把长度为 2 的段两两合并，长度依次为 $2,4,8,\dots$。不需要递归。
+\item \term{多路归并}：分成 $k$ 段，$T(n)=kT(n/k)+(\cdots)n$，结果仍是 $\Theta(n\log n)$（21-22 选择 5）。
+  \begin{itemize}
+  \item 直接比较时，每选一个最小值要比较 $k-1$ 次，常数因子反而变大。
+  \item 用最小堆或胜者树、败者树【了解】选最小值，每次只需 $O(\log k)$ 次比较。
+  \end{itemize}
+\end{itemize}
+
+\paragraph{堆排序} 见第 \ref{sec:ds} 章。复杂度 $O(n\log n)$，原地，不稳定。
+
+\paragraph{快速排序} 选一个\term{主元}（pivot），把数组划分成“$\le$ 主元”和“$>$ 主元”两部分，再分别递归。不需要合并步骤。
+\begin{itemize}
+\item 最好和平均为 $\Theta(n\log n)$；
+\item 最坏 $\Theta(n^2)$：数组已有序，又总拿第一个元素当主元，每次只切掉一个元素；
+\item 不稳定。
+\end{itemize}
+划分过程见第 \ref{sec:dc} 章。
+
+\begin{defn}[{比较排序的下界：$\Omega(n\log n)$}]
+\textbf{决策树论证}：任何比较排序都可以画成一棵二叉决策树，每个叶子对应输入的一种排列，所以至少有 $n!$ 个叶子。树高至少为
+\[
+\log_2 n!=\Theta(n\log n).
+\]
+所以任何比较排序的最坏情况都 $\ge\Omega(n\log n)$。要想更快，只能不靠比较，也就是用线性排序。
+\end{defn}
+
+\subsection{线性时间排序}
+
+\paragraph{计数排序} 适用于整数，且取值范围 $k$ 不大的情形。
+\begin{enumerate}
+\item 清零计数数组 $C[1..k]$；
+\item 统计每个值出现的次数：$C[A[i]]{+}{+}$；
+\item 求前缀和 $C[i]\gets C[i]+C[i-1]$，此时 $C[x]$ 等于“$\le x$ 的元素个数”，也就是 $x$ 最后一次出现应放的位置；
+\item \textbf{从后往前}扫描 $A$：$B[C[A[i]]]\gets A[i]$，然后 $C[A[i]]{-}{-}$。
+\end{enumerate}
+\begin{itemize}
+\item 复杂度为 $\Theta(n+k)$，当 $k=O(n)$ 时是线性的。
+\item 第 4 步必须从后往前扫，这样才\textbf{稳定}。课件问过：从前往后行不行？答案是不行，会变得不稳定。
+\end{itemize}
+
+\paragraph{桶排序}
+\begin{enumerate}
+\item 把值域分成 $m$ 个有序的桶，用公式直接算出元素属于哪个桶：$\lfloor (a-\min)/range\rfloor+1$；
+\item 每个桶内用比较排序；
+\item 按桶的顺序依次输出。
+\end{enumerate}
+\begin{itemize}
+\item 数据均匀分布且 $m\approx n$ 时，期望复杂度为 $O(n)$；
+\item 数据全挤在一个桶里时，退化为比较排序。
+\end{itemize}
+
+\paragraph{基数排序} 按位排序。
+\begin{itemize}
+\item \term{LSD}（最低位优先）：从个位到最高位，每一位用一次\textbf{稳定}的计数排序或桶排序。$d$ 位数共需 $\Theta(d(n+10))$。
+\item \textbf{为什么必须稳定}：排十位时，十位相同的元素必须保持上一轮按个位排好的次序。
+\item \term{MSD}（最高位优先）：先按最高位分桶，再在每个桶内递归处理次高位。
+\end{itemize}
+
+\begin{exam}[{例 2 LSD 基数排序（课件例 18）}]
+对 $\{530,469,418,324,157,261,293,112,096\}$ 排序：
+\begin{itemize}
+\item 按个位：$530,261,112,293,324,096,157,418,469$；
+\item 按十位：$112,418,324,530,157,261,469,293,096$；
+\item 按百位：$096,112,157,261,293,324,418,469,530$。
+\end{itemize}
+\end{exam}
+
+\subsection{总表（建议抄到 A4 纸上）}
+
+\begin{center}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+算法 & 最好 & 平均 & 最坏 & 额外空间 & 稳定 & 备注 \\
+\midrule
+冒泡 & $n$ & $n^2$ & $n^2$ & $1$ & 是 & 有提前结束标志时最好为 $n$ \\
+选择 & $n^2$ & $n^2$ & $n^2$ & $1$ & 否 & 比较次数固定 \\
+插入 & $n$ & $n^2$ & $n^2$ & $1$ & 是 & 基本有序时很快 \\
+希尔 & -- & 依步长 & $n^2$ & $1$ & 否 & 【了解】 \\
+归并 & $n\log n$ & $n\log n$ & $n\log n$ & $n$ & 是 & 分治 \\
+快排 & $n\log n$ & $n\log n$ & $n^2$ & $\log n$（栈） & 否 & 分治 \\
+堆排序 & $n\log n$ & $n\log n$ & $n\log n$ & $1$ & 否 & 建堆 $O(n)$ \\
+计数 & $n+k$ & $n+k$ & $n+k$ & $n+k$ & 是 & 整数，$k$ 不大 \\
+桶 & $n$ & $n$ & 退化 & $n+m$ & 视桶内排序 & 均匀分布 \\
+基数 & $d(n+r)$ & $d(n+r)$ & $d(n+r)$ & $n+r$ & 是 & 每位用稳定排序 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{exam}[{例 3 真题选择汇总}]
+\begin{itemize}
+\item \textbf{“不能在线性时间内完成的排序”}：堆排序。计数、基数、桶排序都可以是线性的。\src{19-20}
+\item \textbf{“能在线性时间内完成的排序”}：计数排序。\src{21-22}
+\item \textbf{“排序复杂度描述错误的是”}：\src{24-25}
+  \begin{itemize}
+  \item “选择排序是 $\Theta(n\log n)$”：错，应为 $\Theta(n^2)$；
+  \item “插入排序最差 $\Theta(n!)$”：错，应为 $\Theta(n^2)$；
+  \item “比较排序不低于 $n\log n$”：对；
+  \item “冒泡稳定、选择不稳定”：对。
+  \end{itemize}
+\item \textbf{“$\{2,12,16,88,5,10\}$ 前三趟分别为 2,12,16,5,10,88 / 2,12,5,10,16,88 / 2,5,10,12,16,88”}：每趟把当前最大值沉到末尾，这是\textbf{冒泡排序}的特征。\src{24-25}
+\item \textbf{“快速排序的最好、最坏复杂度”}：$\Theta(n\log n)$，$\Theta(n^2)$。\src{20-21}
+\end{itemize}
+\end{exam}
+
+\begin{tip}[{如何从“每趟结果”认出排序方法}]
+\begin{itemize}
+\item 末尾逐趟出现最大值：冒泡排序。
+\item 开头逐趟出现最小值，且每趟只交换一次：选择排序。
+\item 前 $i$ 个元素有序，但不一定是全局最小的 $i$ 个：插入排序。
+\item 主元落到最终位置，左边都比它小，右边都比它大：快速排序。
+\item 长度为 2、4、8 的段内各自有序：归并排序。
+\item 按个位、十位等“某一位”有序：基数排序。
+\end{itemize}
+\end{tip}

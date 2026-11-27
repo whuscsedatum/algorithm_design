@@ -1,0 +1,123 @@
+% 《算法设计与分析》知识点讲义
+% 编译：make  或  latexmk -xelatex main.tex
+\documentclass[11pt,a4paper,oneside]{article}
+
+% ---------------- 字体 ----------------
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\IfFontExistsTF{Songti SC}{%
+  \setCJKmainfont{Songti SC}[BoldFont={Songti SC Bold}]
+  \setCJKsansfont{PingFang SC}
+  \IfFontExistsTF{Kaiti SC}{\setCJKfamilyfont{kai}{Kaiti SC}}{\setCJKfamilyfont{kai}{STKaiti}}
+}{%
+  \setCJKmainfont{Noto Serif CJK SC}[BoldFont={Noto Serif CJK SC Bold}]
+  \setCJKsansfont{Noto Sans CJK SC}
+  \setCJKfamilyfont{kai}{Noto Serif CJK SC}
+}
+\newcommand{\kai}{\CJKfamily{kai}}
+\xeCJKsetup{CJKecglue={\hskip 0.15em plus 0.05em}}
+\xeCJKDeclareCharClass{CJK}{"2460->"2473,"25CF,"2605,"2196,"2197}
+
+% ---------------- 版式 ----------------
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.4cm,right=2.4cm,headheight=14pt]{geometry}
+\linespread{1.32}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.25em}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx,multirow,makecell,longtable}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=2em,itemsep=0.15em}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes}
+\usepackage{forest}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+% 低饱和配色：只用一种深蓝灰作强调
+\definecolor{ink}{RGB}{38,52,72}
+\definecolor{soft}{RGB}{245,246,248}
+\definecolor{rule}{RGB}{150,158,170}
+
+\titleformat{\section}{\Large\bfseries\sffamily\color{ink}}{第\thesection 章}{1em}{}[\vspace{-0.3em}\color{rule}\rule{\textwidth}{0.6pt}]
+\titleformat{\subsection}{\large\bfseries\sffamily\color{ink}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.2em}{1em}
+\titlespacing*{\subsection}{0pt}{1em}{0.5em}
+\titlespacing*{\subsubsection}{0pt}{0.8em}{0.3em}
+\renewcommand{\contentsname}{目录}
+\renewcommand{\tablename}{表}
+\renewcommand{\figurename}{图}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{rule}《算法设计与分析》知识点讲义}
+\fancyhead[R]{\small\color{rule}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+% ---------------- 盒子 ----------------
+\tcbset{boxsep=1pt,left=7pt,right=7pt,top=5pt,bottom=5pt,fonttitle=\bfseries\sffamily\small,arc=1.5pt,breakable}
+% 定义/结论
+\newtcolorbox{defn}[1][]{colback=soft,colframe=rule,boxrule=0.5pt,title={#1},coltitle=ink,colbacktitle=soft,
+  attach title to upper={\quad},before upper={}}
+% 例题/真题
+\newtcolorbox{exam}[1][]{enhanced,colback=white,colframe=white,boxrule=0pt,borderline west={1.6pt}{0pt}{ink},
+  title={#1},coltitle=ink,colbacktitle=white,attach title to upper={\par\smallskip}}
+% 直觉 / 提示
+\newtcolorbox{tip}[1][直觉]{enhanced,colback=white,colframe=rule,boxrule=0.4pt,
+  borderline={0.4pt}{0pt}{rule,dashed},frame hidden,title={#1},coltitle=ink,colbacktitle=white,attach title to upper={\quad}}
+% 易错
+\newtcolorbox{trap}[1][易错]{colback=white,colframe=ink,boxrule=0.6pt,title={#1},coltitle=white,colbacktitle=ink}
+% 伪代码
+\newtcolorbox{algo}[1][]{colback=soft,colframe=soft,boxrule=0pt,fontupper=\small,title={#1},coltitle=ink,colbacktitle=soft,
+  attach title to upper={\par}, before upper={\raggedright\setlength{\parindent}{0pt}\linespread{1.15}\selectfont}}
+
+\newcommand{\kw}[1]{\textbf{#1}}
+\newcommand{\I}{\hspace*{1.5em}}
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\src}[1]{{\small\color{rule}（#1）}}
+\newcommand{\pre}{\mathrm{pre}}
+\newcommand{\post}{\mathrm{post}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{4.5cm}
+{\Huge\bfseries\sffamily\color{ink} 算法设计与分析\par}
+\vspace{0.6cm}
+{\Large\sffamily 知识点讲义 · 考点 · 解法 · 术语\par}
+\vspace{1.2cm}
+{\color{rule}\rule{0.5\textwidth}{0.6pt}\par}
+\vspace{0.8cm}
+\begin{minipage}{0.72\textwidth}
+\small\linespread{1.5}\selectfont
+本讲义依据课程 PPT（第一章～第八章，共八份课件）和往年 WA 期末试卷整理而成。试卷包括 19-20、20-21（回忆版）、21-22、22-23、24-25 共五套，另参考了考试范围说明与作业答案。\\[0.5em]
+讲义按“直觉 → 定义 → 算法 → 分析 → 真题”的顺序编排，每章末附常见题型和答题模板。第 \ref{sec:glossary} 章是术语速查表，看不懂的名词可以随时翻查。
+\end{minipage}
+\vfill
+{\small\color{rule} 期末形式：半开卷，可带一张 A4 纸（见课件第一章） }
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\input{chapters/00_exam_overview}
+\clearpage\input{chapters/01_basics_complexity}
+\clearpage\input{chapters/02_recursion}
+\clearpage\input{chapters/03_heap_disjoint_set}
+\clearpage\input{chapters/04_sorting}
+\clearpage\input{chapters/05_divide_and_conquer}
+\clearpage\input{chapters/06_dynamic_programming}
+\clearpage\input{chapters/07_greedy}
+\clearpage\input{chapters/08_graph}
+\clearpage\input{chapters/09_backtracking}
+\clearpage\input{chapters/10_branch_and_bound}
+\clearpage\input{chapters/11_np_completeness}
+\clearpage\input{chapters/12_review_glossary}
+
+\end{document}

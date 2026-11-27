@@ -1,0 +1,218 @@
+\section{递归与递归式求解}
+\label{sec:rec}
+
+\subsection{递归的两个要素}
+
+\begin{defn}[{递归}]
+一个函数在定义里调用自己，叫递归。递归要能停下来，必须同时有两样东西：
+\begin{itemize}
+\item \term{边界条件}：最小规模时直接给出答案，如 $0!=1$；
+\item \term{递归方程}：用规模更小的问题表示当前问题，如 $n!=n\cdot(n-1)!$。
+\end{itemize}
+设计递归，本质是找出“规模 $n$ 的问题”和“规模小于 $n$ 的问题”之间的关系。
+\end{defn}
+
+\begin{itemize}
+\item \textbf{优点}：结构清晰，容易用数学归纳法证明正确性。
+\item \textbf{缺点}：函数调用要占用栈空间，时间和空间开销都比迭代大。
+\item \textbf{递归与迭代的互相转换}：
+  \begin{itemize}
+  \item 迭代都能改写成递归；
+  \item 递归改写成迭代往往要手动模拟栈，比如汉诺塔。
+  \end{itemize}
+\end{itemize}
+
+\subsection{课件中的递归例子}
+
+\paragraph{Fibonacci} $F(n)=F(n-1)+F(n-2)$。
+\begin{itemize}
+\item 直接递归会大量重复计算，$T(n)=T(n-1)+T(n-2)+1$。
+\item 递归树的最短路径长 $n/2$，最长路径长 $n$，所以 $\Omega(\sqrt2^{\,n})\le T(n)\le O(2^n)$。
+\item 精确值是 $\Theta(\phi^n)$，其中 $\phi=\frac{1+\sqrt5}{2}$。
+\item 第 \ref{sec:dp} 章的动态规划会把它降到 $\Theta(n)$。
+\end{itemize}
+
+\paragraph{汉诺塔} 想把 $n$ 个盘从 a 移到 b，分三步：
+\begin{enumerate}
+\item 先把上面 $n-1$ 个盘借助 b 移到 c；
+\item 把最大的盘从 a 移到 b；
+\item 再把 $n-1$ 个盘借助 a 从 c 移到 b。
+\end{enumerate}
+递归式为 $T(n)=2T(n-1)+1$，解得 $T(n)=2^n-1$。$n=3$ 时共 7 步：a→b，a→c，b→c，a→b，c→a，c→b，a→b。
+
+\paragraph{生成全排列}
+\begin{itemize}
+\item 思路：$\{1,2,3,4\}$ 的全排列 = 以 1 开头接 $\{2,3,4\}$ 的全排列 + 以 2 开头接 $\{1,3,4\}$ 的全排列 + ……
+\item 实现：第 $k$ 位依次与第 $k..n$ 位交换，递归处理第 $k+1$ 位，回来后再\textbf{换回去}，恢复现场。
+\item 复杂度：共有 $n!$ 个排列，每个排列输出 $n$ 个数，所以总代价为 $\Theta(n\cdot n!)$。
+\end{itemize}
+
+\begin{algo}[{Permutation$(Y,k)$}]
+\kw{if} $k=n$ \kw{then} 输出 $Y[1..n]$\\
+\kw{else for} $i\gets k$ \kw{to} $n$ \kw{do}\\
+\I swap$(Y[k],Y[i])$;\quad Permutation$(Y,k+1)$;\quad swap$(Y[k],Y[i])$ \quad // 换回去
+\end{algo}
+
+\paragraph{整数划分} 把 $n$ 写成 $n_1\ge n_2\ge\cdots\ge n_k\ge 1$ 的和，问有多少种写法。例如 $p(6)=11$。
+\begin{itemize}
+\item 关键是多引入一个参数 $m$，表示“最大加数不超过 $m$”。
+\item 按“是否用到加数 $m$”分成两类：
+  \begin{itemize}
+  \item 没用到 $m$：最大加数不超过 $m-1$，有 $p(n,m-1)$ 种；
+  \item 用到了 $m$：去掉一个 $m$，剩下 $n-m$，最大加数仍不超过 $m$，有 $p(n-m,m)$ 种。
+  \end{itemize}
+\end{itemize}
+\[
+p(n,m)=\begin{cases}1,& n=1\ \text{或}\ m=1\\ p(n,n),& n<m\\ 1+p(n,n-1),& n=m\\ p(n,m-1)+p(n-m,m),& n>m>1\end{cases}
+\]
+如果直接按“$1+(n-1),2+(n-2),\dots$”拆分，会出现重复计数，课件指出这种方法不可行。
+
+\subsection{求解递归式的四种方法}
+
+复杂度递归式的一般形态：$T(n)=$（子问题的代价）$+$（分解与合并的代价）。
+
+\subsubsection{展开法（迭代法）}
+把递归式一层层往下代入，直到碰到边界，再对各层求和。适用于 $T(n)=T(n-1)+f(n)$、$T(n)=T(n/2)+f(n)$ 这类简单形式。
+
+\begin{exam}[{例 1}]
+\begin{itemize}
+\item $T(n)=T(n/2)+cn$：$cn+\frac{cn}{2}+\frac{cn}{4}+\cdots\le 2cn$，所以 $T(n)=\Theta(n)$。
+\item $T(n)=T(n-k)+T(k)+cn$（$k$ 为常数，对应快排每次只切掉常数个元素）：展开 $n/k$ 层，总和约为 $\frac{c}{2k}n^2$，所以 $T(n)=\Theta(n^2)$。
+\end{itemize}
+\end{exam}
+
+\subsubsection{代入法（先猜后证）}
+\begin{enumerate}
+\item 猜出解的形式，如 $T(n)\le cn\log n$；
+\item 用数学归纳法证明：假设对 $m<n$ 成立，推出对 $n$ 也成立；
+\item 检查边界条件，必要时把 $c$ 取大一点，或换一个起点。
+\end{enumerate}
+
+\begin{exam}[{例 2（课件例 13）$T(n)=2T(\lfloor n/2\rfloor)+n$，证明 $T(n)=O(n\log n)$}]
+假设 $T(m)\le cm\log m$ 对所有 $m<n$ 成立，则
+\[
+T(n)\le 2c\frac n2\log\frac n2+n=cn\log n-cn+n\le cn\log n \quad(c\ge1).
+\]
+边界：$T(1)=1>c\cdot1\cdot\log1=0$，所以从 $n=2,3$ 开始归纳即可。
+\end{exam}
+
+\begin{trap}[{代入法的经典陷阱（课件例 14）}]
+对 $T(n)=T(\lfloor n/2\rfloor)+T(\lceil n/2\rceil)+1$，猜 $T(n)\le cn$ 会失败：代入后得到 $T(n)\le cn+1$，多出来的 $+1$ 消不掉。
+
+\textbf{解决办法}：假设里减去一个低阶项，改为 $T(m)\le cm-d$。代入得
+\[
+T(n)\le cn-2d+1\le cn-d\qquad(\text{只要 } d\ge1).
+\]
+
+\textbf{要点}：归纳得出的式子必须和假设的形式\textbf{完全一致}。“$cn+1\le cn$ 差不多”是不行的。
+\end{trap}
+
+\subsubsection{递归树法（最通用，课件称为最重要的方法）}
+\begin{enumerate}
+\item 把 $T(n)$ 画成根节点，节点上写本层的非递归代价；
+\item 每个子问题再展开成子节点；
+\item 算出每一层的代价之和，再把所有层相加，注意算上叶子层。
+\end{enumerate}
+
+\begin{exam}[{例 3 递归树的三种典型形态}]
+\begin{itemize}
+\item \textbf{每层相等}：$T(n)=2T(n/2)+cn$。每层代价都是 $cn$，共 $\log n$ 层，所以 $\Theta(n\log n)$。
+\item \textbf{逐层递减（几何级数）}：$T(n)=T(n/4)+T(n/2)+n^2$（19-20 选择 5）。
+  \begin{itemize}
+  \item 第 0 层代价 $n^2$；
+  \item 第 1 层代价 $(\frac1{16}+\frac14)n^2=\frac5{16}n^2$；
+  \item 第 2 层代价 $(\frac5{16})^2n^2$，依此类推。
+  \end{itemize}
+  这是公比 $<1$ 的等比级数，总和 $\le\frac{16}{11}n^2$，所以 $\Theta(n^2)$。\textbf{根节点的代价占主导}。
+\item \textbf{不平衡但比例固定}：$T(n)=T(n/3)+T(2n/3)+n$。
+  \begin{itemize}
+  \item 每层代价都 $\le n$；
+  \item 最短的分支深度 $\log_3 n$，最长的分支深度 $\log_{3/2}n$；
+  \item 所以 $\Theta(n\log n)$。
+  \end{itemize}
+  这对应快排按固定比例划分的情形。
+\end{itemize}
+\end{exam}
+
+\subsubsection{主方法（最快，但只适用于 $aT(n/b)+f(n)$ 这一种形式）}
+
+\begin{defn}[{主定理（课件的简化形式，$f(n)=n^x$）}]
+设 $T(n)=aT(n/b)+n^x$，$a\ge1$，$b>1$，则
+\[
+T(n)=\begin{cases}
+\Theta(n^x), & a<b^x \quad(\text{根节点的工作占主导})\\[2pt]
+\Theta(n^x\log n), & a=b^x \quad(\text{每层工作一样多})\\[2pt]
+\Theta(n^{\log_b a}), & a>b^x \quad(\text{叶子节点占主导})
+\end{cases}
+\]
+\textbf{一般形式}：拿 $f(n)$ 和 $n^{\log_b a}$ 比较。
+\begin{itemize}
+\item 若 $f(n)=O(n^{\log_b a-\varepsilon})$，则 $T(n)=\Theta(n^{\log_b a})$；
+\item 若 $f(n)=\Theta(n^{\log_b a})$，则 $T(n)=\Theta(n^{\log_b a}\log n)$；
+\item 若 $f(n)=\Omega(n^{\log_b a+\varepsilon})$（且满足正则条件），则 $T(n)=\Theta(f(n))$。
+\end{itemize}
+\end{defn}
+
+\begin{tip}[{为什么是 $n^{\log_b a}$}]
+递归树共有 $\log_b n$ 层，叶子数为 $a^{\log_b n}=n^{\log_b a}$。所以总代价是叶子层的总代价和根节点的代价 $f(n)$ 在比大小，谁大谁决定结果；一样大，就再乘一个层数 $\log n$。
+\end{tip}
+
+\begin{exam}[{例 4 主方法练习（课件＋真题）}]
+\begin{tabular}{@{}lll@{}}
+$T(n)=T(2n/3)+1$ & $a=1,\ b=\frac32,\ x=0,\ a=b^x$ & $\Theta(\log n)$ \\
+$T(n)=2T(n/3)+\sqrt n$ & $a=2>3^{1/2}$ & $\Theta(n^{\log_3 2})$ \\
+$T(n)=3T(n/4)+n^2$ & $3<16$ & $\Theta(n^2)$ \\
+$T(n)=3T(n/2)+n^2$ \src{24-25} & $3<4$ & $\Theta(n^2)$ \\
+$T(n)=3T(n/4)+n\log n$ & $n^{\log_4 3}\approx n^{0.79}\prec n\log n$ & $\Theta(n\log n)$ \\
+$T(n)=2T(n/4)+n\log n$ \src{21-22} & $n^{1/2}\prec n\log n$ & $\Theta(n\log n)$ \\
+$T(n)=4T(n/4)+n$ \src{21-22 四路归并} & $4=4^1$ & $\Theta(n\log n)$ \\
+$T(n)=2T(n/2)+1$ \src{22-23 分治求最大值} & $2>2^0$ & $\Theta(n)$ \\
+$T(n)=4T(n/4)+1$ \src{棋盘覆盖} & & $\Theta(n)$ \\
+\end{tabular}
+\end{exam}
+
+\begin{trap}[{主方法失效的情形}]
+$T(n)=2T(n/2)+n\log n$：$n^{\log_2 2}=n$，而 $n\log n$ 只比 $n$ 大一个 $\log$ 因子，\textbf{不是多项式意义上的大}，找不到 $\varepsilon>0$ 满足 $n\log n=\Omega(n^{1+\varepsilon})$，所以三种情形都套不上。
+
+改用递归树：第 $i$ 层代价为 $n\log\frac{n}{2^i}$，对所有层求和得 $\Theta(n\log^2 n)$。
+
+课件特地指出：如果硬套主方法，会误得 $\Theta(n\log n)$。
+
+\textbf{其他失效情形}：$T(n-1)$ 型递归、子问题规模不相等（如 $T(n/3)+T(2n/3)$）、$a$ 不是常数。这些都要用递归树法或展开法。
+\end{trap}
+
+\subsection{快速排序的平均复杂度（课件 3.5）}
+
+随机选主元时，划分点 $k$ 在 $1..n-1$ 上等可能：
+\[
+T(n)=\frac{1}{n-1}\sum_{k=1}^{n-1}\big(T(k)+T(n-k)\big)+cn=\frac{2}{n-1}\sum_{k=1}^{n-1}T(k)+cn .
+\]
+求解步骤：
+\begin{enumerate}
+\item 令 $S(n)=\sum_{k\le n}T(k)$，把上式改写为关于 $S$ 的递推式；
+\item 两边除以 $n(n+1)$，再令 $R(n)=\frac{S(n)}{n(n+1)}$，得到 $R(n)=R(n-1)+\frac{c}{n+1}$；
+\item 展开后得到调和级数，最终 $T(n)=O(n\log n)$。
+\end{enumerate}
+
+\textbf{陷阱}：和式里的每一项“看起来”都像 $\Theta(n^2)$，但平均下来只有 $\Theta(n\log n)$。
+
+\subsection{本章速查表}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+递归式 & 解 & 对应算法 \\
+\midrule
+$T(n)=T(n/2)+1$ & $\Theta(\log n)$ & 二分搜索 \\
+$T(n)=T(n/2)+n$ & $\Theta(n)$ & 每次扔掉一半的选择算法 \\
+$T(n)=2T(n/2)+1$ & $\Theta(n)$ & 分治求最大值、求和 \\
+$T(n)=2T(n/2)+n$ & $\Theta(n\log n)$ & 归并排序、快排最好情况、最大子数组分治 \\
+$T(n)=2T(n/2)+n\log n$ & $\Theta(n\log^2 n)$ & 不预排序的最近点对 \\
+$T(n)=T(n/5)+T(3n/4)+n$ & $\Theta(n)$ & 中项的中项选择算法（$\frac15+\frac34<1$） \\
+$T(n)=T(n-1)+n$ & $\Theta(n^2)$ & 快排最坏情况、插入排序 \\
+$T(n)=T(n-1)+1$ & $\Theta(n)$ & 线性递归 \\
+$T(n)=2T(n-1)+1$ & $\Theta(2^n)$ & 汉诺塔 \\
+$T(n)=nT(n-1)+n$ & $\Theta(n!)$ 量级 & 全排列 \\
+\bottomrule
+\end{tabular}
+\end{center}

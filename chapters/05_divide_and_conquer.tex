@@ -1,0 +1,204 @@
+\section{分治法（Divide and Conquer）}
+\label{sec:dc}
+
+\subsection{分治范式}
+
+\begin{defn}[{三步走（考试范围点名“分治范式”）}]
+\begin{enumerate}
+\item \term{分解}（Divide）：把原问题分成若干个\textbf{规模更小、相互独立、与原问题同类}的子问题。
+\item \term{解决}（Conquer）：递归地求解子问题；规模足够小时直接求解，这就是边界条件。
+\item \term{合并}（Combine）：把子问题的解合成原问题的解。
+\end{enumerate}
+复杂度一般写成 $T(n)=aT(n/b)+s(n)$，其中 $s(n)$ 是分解与合并的代价，然后用主方法求解。
+\end{defn}
+
+\begin{algo}[{分治通用框架}]
+divide\_and\_conquer$(P)$:\\
+\I \kw{if} $|P|\le n_0$ \kw{then} 直接求解 $P$\\
+\I \kw{else} 把 $P$ 分成 $P_1,\dots,P_k$;\ \ \kw{for} $i=1..k$: $y_i\gets$ divide\_and\_conquer$(P_i)$;\ \ \kw{return} merge$(y_1,\dots,y_k)$
+\end{algo}
+
+\begin{tip}
+\begin{itemize}
+\item \textbf{平衡原则}：子问题的规模应尽量相等，通常是对半分。规模越不平衡，递归树越深。
+\item \textbf{分治与 DP 的分界线}：分治的子问题\textbf{互不重叠}。如果子问题会被反复求解，就应该改用动态规划。
+\end{itemize}
+\end{tip}
+
+\subsection{二分搜索与合并排序}
+
+\paragraph{二分搜索} 一次比较后只保留一半，$T(n)=T(n/2)+1=\Theta(\log n)$。可以看作“只解一个子问题”的分治。
+
+\paragraph{合并排序} 分解 $O(1)$，递归解两个子问题 $2T(n/2)$，合并 $O(n)$，总计 $T(n)=\Theta(n\log n)$。
+
+例：$(7,2,9,4,3,8,6,1)$
+\begin{itemize}
+\item 两两合并：$(2,7)(4,9)(3,8)(1,6)$；
+\item 四个一组合并：$(2,4,7,9)(1,3,6,8)$；
+\item 最后合并：$(1,2,3,4,6,7,8,9)$。
+\end{itemize}
+
+\begin{exam}[{例 1（22-23 简答 2，7 分）用分治求无序数组 $A[1..n]$ 的最大元素}]
+\begin{algo}
+MaxArray$(A,i,j)$:\\
+\I \kw{if} $j-i\le1$ \kw{then return} $\max\{A[i],A[j]\}$\\
+\I $mid\gets\lfloor(i+j)/2\rfloor$\\
+\I $m_1\gets$ MaxArray$(A,i,mid)$;\quad $m_2\gets$ MaxArray$(A,mid+1,j)$\\
+\I \kw{return} $\max\{m_1,m_2\}$
+\end{algo}
+$T(n)=2T(n/2)+1$，由主方法 $a=2>b^0=1$，得 $T(n)=\Theta(n)$。
+
+同样的模板也可以求和、统计某个元素出现的次数，复杂度都是 $\Theta(n)$。
+\end{exam}
+
+\subsection{快速排序}
+
+\paragraph{划分方法 A（课件 / Alsuwaiyel 教材的 SPLIT）} 主元 $x=A[low]$。
+\begin{itemize}
+\item 指针 $i$ 指向“$\le x$ 区”的最后一个元素，初始为 $i=low$；
+\item $j$ 从 $low+1$ 扫到 $high$，遇到 $A[j]\le x$ 就令 $i{+}{+}$，并交换 $A[i],A[j]$；
+\item 扫描结束后交换 $A[low],A[i]$，主元就落在最终位置 $i$ 上。
+\end{itemize}
+
+\paragraph{划分方法 B（“挖坑法”或两端相向扫描，数据结构课常用）}
+\begin{itemize}
+\item 先取出主元，在原位置留下一个“坑”；
+\item $j$ 从右往左找第一个比主元小的元素，填进左边的坑；
+\item $i$ 从左往右找第一个比主元大的元素，填进右边的坑；
+\item 交替进行，直到 $i=j$，把主元放进最后一个坑。
+\end{itemize}
+
+\begin{exam}[{例 2（22-23 选择 6）$\{49,38,65,97,76,13,27\}$ 以第一个元素为主元做一趟快排}]
+\begin{itemize}
+\item \textbf{方法 B}：
+  \begin{itemize}
+  \item 27 填到首位，65 填到末位；
+  \item 13 填到 65 原来的位置，97 填到 13 原来的位置；
+  \item 49 放进最后一个坑。
+  \end{itemize}
+  得到 $\{27,38,13,49,76,97,65\}$，就是答案中的 A/D。
+\item \textbf{方法 A}：得到 $\{27,38,13,49,76,65,97\}$。
+\end{itemize}
+\textbf{结论}：两种方法得到的结果\textbf{都满足“左边 $<49<$ 右边”}，只是两侧内部的次序不同。做题时先看哪个选项满足这一点，再按两种方法核对。
+\end{exam}
+
+\begin{exam}[{例 3（20-21 简答 1）写出每一轮快排后的序列}]
+对 $5,3,9,2,7,1,8$，以首元素为主元：
+\begin{itemize}
+\item 第一轮，以 5 划分：$3\,2\,1\;[5]\;9\,7\,8$（具体次序依划分方法而定）；
+\item 再对左段以 3 划分、对右段以 9 划分：$2\,1\,[3]\,5\,7\,8\,[9]$；
+\item 依此类推，最后得到 $1\,2\,3\,5\,7\,8\,9$。
+\end{itemize}
+答题时\textbf{写清每一轮选的主元和划分结果}。
+\end{exam}
+
+\begin{defn}[{复杂度}]
+\begin{itemize}
+\item \textbf{对半分}：$2T(n/2)+n=\Theta(n\log n)$，这是最好情况。
+\item \textbf{按固定比例分}，如 $1:9$：$T(\alpha n)+T((1-\alpha)n)+n$，仍是 $\Theta(n\log n)$。
+\item \textbf{每次只切掉常数个元素}：$T(n-k)+T(k)+n=\Theta(n^2)$，这是最坏情况，例如已有序的数组总取首元素当主元。
+\item \textbf{随机主元的期望}：$\Theta(n\log n)$，推导见第 \ref{sec:rec} 章。
+\end{itemize}
+\end{defn}
+
+\subsection{寻找第 $k$ 小元素（选择问题，考试范围点名）}
+
+\textbf{目标}：不排序，在 $O(n)$ 时间内找出第 $k$ 小的元素。中项（中位数）就是 $k=\lceil n/2\rceil$ 的情形。
+
+\begin{defn}[{思路}]
+选一个划分元素 $mm$，把数组分成三部分：
+\[
+L=\{a<mm\},\qquad M=\{a=mm\},\qquad R=\{a>mm\}.
+\]
+\begin{itemize}
+\item 若 $k\le|L|$，答案在 $L$ 里，递归 Select$(L,k)$；
+\item 若 $|L|<k\le|L|+|M|$，答案就是 $mm$；
+\item 否则答案在 $R$ 里，递归 Select$(R,\ k-|L|-|M|)$。
+\end{itemize}
+和二分搜索一样，每次\textbf{扔掉一部分}，只递归一边。
+\end{defn}
+
+\begin{defn}[{“中项的中项”算法 Select（保证线性）}]
+\begin{enumerate}
+\item $n<44$（阈值）时，直接排序后取第 $k$ 个。
+\item 每 5 个元素分一组，共 $\lfloor n/5\rfloor$ 组，剩下不足 5 个的元素不参与选 $mm$。
+\item 每组排序后取中项，所有中项组成集合 $S'$。
+\item 递归调用 $mm\gets$ Select$(S',\lceil|S'|/2\rceil)$，得到“中项的中项”。
+\item 用 $mm$ 划分出 $L,M,R$，再按上面的规则递归一边。
+\end{enumerate}
+\textbf{为什么线性}：
+\begin{itemize}
+\item 至少有约 $\frac{3}{10}n$ 个元素 $\ge mm$，同样至少约 $\frac3{10}n$ 个元素 $\le mm$。
+\item 所以 $|L|,|R|\le 0.7n+1.2$。当 $n\ge44$ 时 $0.7n+1.2\le\lfloor 3n/4\rfloor$，这就是阈值取 44 的原因。
+\end{itemize}
+\[
+T(n)\le T(n/5)+T(3n/4)+cn,\qquad \tfrac15+\tfrac34<1\ \Rightarrow\ T(n)=\Theta(n).
+\]
+\end{defn}
+
+\begin{exam}[{例 4（22-23 选择 5）已排序的 $A[1..100]$，阈值 44，找第 83 小元素，共递归几次？}]
+\begin{enumerate}
+\item $n=100\ge44$：分成 20 组，中项为 $3,8,\dots,98$。递归 Select$(S',10)$，$|S'|=20<44$，直接排序。\textbf{第 1 次递归}，得 $mm=48$。
+\item 划分：$|L|=47$，$|M|=1$。$k=83>48$，递归 Select$(R,35)$，$|R|=52$。\textbf{第 2 次递归}。
+\item $n=52$：分成 10 组，递归求中项的中项。\textbf{第 3 次递归}，得 $mm=71$。
+\item 在 $R=\{49..100\}$ 中划分：$|L|=22$，$|M|=1$。$35>23$，递归 Select$(R',12)$，$|R'|=29<44$，直接排序。\textbf{第 4 次递归}，返回 $72+11=83$。
+\end{enumerate}
+共递归 \textbf{4 次}，选 B。
+
+\textbf{关键}：“求中项的中项”这一步也算一次递归调用。
+\end{exam}
+
+\begin{exam}[{例 5（24-25 选择 8）改用数组的平均值来划分，复杂度是多少？}]
+\begin{itemize}
+\item 如果每次都能按固定比例划分，复杂度是 $O(n)$。
+\item 但平均值可能很偏。例如 $1,10,10^2,\dots,10^n$ 这样极度偏斜的数据，均值只比最大的几个数小，几乎所有元素都落在 $L$ 里。最坏时每次只扔掉一个元素，于是 $T(n)=T(n-1)+n$，复杂度为 $O(n^2)$。
+\end{itemize}
+课件结论：最坏 $O(n^2)$。
+\end{exam}
+
+\subsection{最大子数组（分治版）}
+
+\textbf{问题}：在数组中找和最大的连续子数组。
+
+\begin{defn}[{分治思路}]
+从中点 $mid$ 切开，最大子数组只有三种可能：
+\begin{enumerate}
+\item 完全在左半边：递归求解；
+\item 完全在右半边：递归求解；
+\item \textbf{横跨中点}：从 $mid$ 向左累加，取最大的后缀和；从 $mid+1$ 向右累加，取最大的前缀和；两者相加。这一步 $\Theta(n)$。
+\end{enumerate}
+三者取最大，$T(n)=2T(n/2)+n=\Theta(n\log n)$。第 \ref{sec:dp} 章的 DP 解法只需 $\Theta(n)$。
+\end{defn}
+
+\begin{exam}[{例 6（24-25 选择 7）$\{6,-9,7,-2,9,-5\}$ 的三个最大子数组}]
+\begin{itemize}
+\item 左半 $\{6,-9,7\}$ 的最大子数组为 7；
+\item 右半 $\{-2,9,-5\}$ 的最大子数组为 9；
+\item 横跨中点：向左的后缀和依次为 $7,-2,4$，取 7；向右的前缀和依次为 $-2,7,2$，取 7；合计 14。
+\end{itemize}
+三个值为 7、9、14，整个数组的最大子数组和为 14，即 $[7,-2,9]$。对照选项时注意题目给出的顺序。
+\end{exam}
+
+\subsection{最近点对【了解，课件重点讲过】}
+\begin{itemize}
+\item 按 $x$ 坐标排序，用竖线 $L$ 把点集分成左右两半，递归求出 $\delta_l,\delta_r$，令 $\delta=\min\{\delta_l,\delta_r\}$。
+\item 跨越两边的点对只可能出现在竖线两侧宽为 $\delta$ 的带状区域内。
+\item 关键结论：对带内左侧的每个点，右侧只需检查一个 $\delta\times2\delta$ 矩形。这个矩形可分成 6 个 $\frac\delta2\times\frac{2\delta}3$ 的小格，小格的对角线为 $\frac56\delta<\delta$，所以每格最多 1 个点，即\textbf{最多 6 个点}。因此合并步骤是 $O(n)$。
+\item 复杂度：每层都对带内的点按 $y$ 重新排序时，$T(n)=2T(n/2)+n\log n=O(n\log^2n)$；预先把所有点按 $y$ 排好序，就能降到 $O(n\log n)$。
+\end{itemize}
+
+\subsection{棋盘覆盖【了解】}
+\begin{itemize}
+\item \textbf{问题}：$2^k\times2^k$ 的棋盘上有一个特殊方格，用 L 型骨牌覆盖其余所有方格。
+\item \textbf{分解}：把棋盘切成 4 个 $2^{k-1}\times2^{k-1}$ 的子棋盘，特殊方格只落在其中一个里。
+\item \textbf{关键技巧}：在中心放一块 L 型骨牌，盖住另外三个子棋盘靠近中心的那一格，让 4 个子问题都“各有一个特殊方格”，变成同类问题。
+\item \textbf{复杂度}：$T(n)=4T(n/4)+1=\Theta(n)$，其中 $n$ 为方格总数。
+\end{itemize}
+
+\begin{tip}[{分治题答题模板}]
+\begin{enumerate}
+\item 说清怎么\textbf{分}：一般对半分，写出子问题的定义。
+\item 写出递归代码：先写边界条件，再写递归调用，最后写合并。
+\item 写出递归式 $T(n)=aT(n/b)+f(n)$，用主方法求解，必要时用递归树验证。
+\end{enumerate}
+\end{tip}
